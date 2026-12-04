@@ -1,0 +1,97 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from backend.app.main import app
+from backend.app.core import config
+from backend.app.core.security import hash_password
+from backend.app.database.connection import db, init_db
+
+
+TEST_PASSWORD = "ResolveDeskTest123!"
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        config, "DB", tmp_path / "test_auth.db"
+    )
+
+    init_db()
+
+    with db() as conn:
+        conn.execute(
+            """
+            INSERT INTO users (
+                username, full_name, email,
+                password_hash, role
+            )
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            (
+                "testadmin",
+                "Test Administrator",
+                "admin@example.com",
+                hash_password(TEST_PASSWORD),
+                "admin",
+            ),
+        )
+
+    with TestClient(app) as test_client:
+        yield test_client
+
+
+def test_login_logout(client):
+    assert client.get("/api/auth/me").status_code == 401
+
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "username": "testadmin",
+            "password": TEST_PASSWORD,
+        },
+    )
+
+    assert response.status_code == 200
+    assert response.json()["user"]["role"] == "admin"
+    assert "password_hash" not in response.json()["user"]
+    assert "HttpOnly" in response.headers["set-cookie"]
+
+    token = client.cookies.get("resolvedesk_session")
+
+    assert client.get("/api/auth/me").status_code == 200
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/api/auth/me").status_code == 401
+
+    # Confirm that a revoked token cannot be reused.
+    client.cookies.set("resolvedesk_session", token)
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_invalid_credentials(client):
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "username": "testadmin",
+            "password": "WrongPassword",
+        },
+    )
+
+    assert response.status_code == 401
+    assert client.get("/api/auth/me").status_code == 401
+
+
+def test_expired_session(client):
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "username": "testadmin",
+            "password": TEST_PASSWORD,
+        },
+    )
+
+    assert response.status_code == 200
+
+    with db() as conn:
+        conn.execute("UPDATE sessions SET expires_at = 0")
+
+    assert client.get("/api/auth/me").status_code == 401
