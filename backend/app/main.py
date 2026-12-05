@@ -6,6 +6,10 @@ from backend.app.core.config import FRONTEND_DIR
 from backend.app.database.connection import init_db
 from backend.app.routes import health, tickets
 from backend.app.routes.auth import router as auth_router
+from fastapi import Request
+from fastapi.responses import RedirectResponse
+from backend.app.routes.auth import COOKIE_NAME
+from backend.app.services.auth_service import get_session_user
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,6 +22,28 @@ app.include_router(tickets.router)
 app.include_router(auth_router)
 app.mount('/static', StaticFiles(directory=FRONTEND_DIR / 'assets'), name='static')
 
-@app.get('/', include_in_schema=False)
-def home():
-    return FileResponse(FRONTEND_DIR / 'index.html')
+@app.get("/login", include_in_schema=False)
+def login_page():
+    return FileResponse(
+        FRONTEND_DIR / "login.html",
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@app.get("/", include_in_schema=False)
+def home(request: Request):
+    token = request.cookies.get(COOKIE_NAME)
+
+    user = get_session_user(token) if token else None
+
+    if user is None:
+        return RedirectResponse(
+            url="/login",
+            status_code=303,
+            headers={"Cache-Control": "no-store"},
+        )
+
+    return FileResponse(
+        FRONTEND_DIR / "index.html",
+        headers={"Cache-Control": "no-store"},
+    )

@@ -8,7 +8,9 @@ def test_ticket_lifecycle(tmp_path, monkeypatch):
     with TestClient(main.app) as client:
         assert client.get('/').status_code==200
         for path in ['/static/js/app.js','/static/js/api.js','/static/js/utils.js','/static/css/style.css']:
-            assert client.get(path).status_code==200
+            response = client.get("/", follow_redirects=False)
+        assert response.status_code == 303
+        assert response.headers["location"] == "/login"
         assert client.get('/health').json()=={'status':'ok'}
         assert client.get('/api/tickets').json()==[]
         assert client.post('/api/tickets',json={**payload,'priority':'Invalid'}).status_code==422

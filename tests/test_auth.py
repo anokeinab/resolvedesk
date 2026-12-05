@@ -95,3 +95,25 @@ def test_expired_session(client):
         conn.execute("UPDATE sessions SET expires_at = 0")
 
     assert client.get("/api/auth/me").status_code == 401
+
+def test_dashboard_access(client):
+    response = client.get("/", follow_redirects=False)
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login"
+    assert client.get("/login").status_code == 200
+
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "username": "testadmin",
+            "password": TEST_PASSWORD,
+        },
+    )
+
+    assert response.status_code == 200
+    assert client.get("/", follow_redirects=False).status_code == 200
+
+    client.post("/api/auth/logout")
+
+    assert client.get("/", follow_redirects=False).status_code == 303
