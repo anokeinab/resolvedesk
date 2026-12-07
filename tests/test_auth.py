@@ -117,3 +117,47 @@ def test_dashboard_access(client):
     client.post("/api/auth/logout")
 
     assert client.get("/", follow_redirects=False).status_code == 303
+
+def test_unauthenticated_ticket_access(client):
+
+    assert client.get("/api/tickets").status_code == 401
+
+    assert client.post(
+        "/api/tickets", json={}
+    ).status_code == 401
+
+    assert client.patch(
+        "/api/tickets/1", json={}
+    ).status_code == 401
+
+
+@pytest.mark.parametrize(
+    "role", ["employee", "technician"]
+)
+def test_non_admin_ticket_access(client, role):
+
+    with db() as conn:
+        conn.execute(
+            "UPDATE users SET role = ? WHERE username = ?",
+            (role, "testadmin"),
+        )
+
+    response = client.post(
+        "/api/auth/login",
+        json={
+            "username": "testadmin",
+            "password": TEST_PASSWORD,
+        },
+    )
+
+    assert response.status_code == 200
+
+    assert client.get("/api/tickets").status_code == 403
+
+    assert client.post(
+        "/api/tickets", json={}
+    ).status_code == 403
+
+    assert client.patch(
+        "/api/tickets/1", json={}
+    ).status_code == 403
