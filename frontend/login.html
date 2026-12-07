@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- ResolveDesk sign-in screen. auth.js submits credentials as JSON and the server issues an HTTP-only session cookie. -->
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -17,6 +18,7 @@
 
         <div class="login-card">
 
+            <!-- Product identity. -->
             <div class="brand">
                 <div class="logo">R·</div>
                 <div>
@@ -25,11 +27,13 @@
                 </div>
             </div>
 
+            <!-- Sign-in introduction. -->
             <div class="welcome">
                 <h1>Welcome back</h1>
                 <p>Sign in to your support workspace.</p>
             </div>
 
+            <!-- Credential inputs and validation feedback; JavaScript intercepts submission. -->
             <form id="loginForm"
                   method="post"
                   action="/api/auth/login">
@@ -58,11 +62,13 @@
                     required
                 >
 
+                <!-- Announce failed authentication to assistive technology. -->
                 <p id="loginError"
                    class="error"
                    role="alert"
                    hidden></p>
 
+                <!-- Disabled while the login request is pending. -->
                 <button id="loginButton" type="submit">
                     Sign in
                 </button>

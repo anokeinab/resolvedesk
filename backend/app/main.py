@@ -1,3 +1,5 @@
+"""Compose the FastAPI application, initialize storage on startup, and serve the login page and authenticated workspace."""
+
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -13,9 +15,11 @@ from backend.app.services.auth_service import get_session_user
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Initialize the database before accepting requests; no shutdown action is required."""
     init_db()
     yield
 
+# Register HTTP endpoints before mounting the shared frontend assets.
 app = FastAPI(title='ResolveDesk', version='1.1.0', lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(tickets.router)
@@ -24,6 +28,7 @@ app.mount('/static', StaticFiles(directory=FRONTEND_DIR / 'assets'), name='stati
 
 @app.get("/login", include_in_schema=False)
 def login_page():
+    """Serve the public sign-in page without allowing browser caching."""
     return FileResponse(
         FRONTEND_DIR / "login.html",
         headers={"Cache-Control": "no-store"},
@@ -32,10 +37,12 @@ def login_page():
 
 @app.get("/", include_in_schema=False)
 def home(request: Request):
+    """Serve the workspace only when the session belongs to an active user."""
     token = request.cookies.get(COOKIE_NAME)
 
     user = get_session_user(token) if token else None
 
+    # The HTML redirect is for navigation; ticket routes enforce their own RBAC.
     if user is None:
         return RedirectResponse(
             url="/login",

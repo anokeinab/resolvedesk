@@ -1,3 +1,5 @@
+"""Interactive local utility for creating an administrator without hardcoding credentials. Run with python -m backend.scripts.create_admin."""
+
 import sqlite3
 import warnings
 from getpass import getpass, GetPassWarning
@@ -7,6 +9,7 @@ from backend.app.core.security import hash_password
 
 
 def create_admin():
+    """Prompt for account details, validate hidden password input, and insert an active administrator."""
     print("\n=== ResolveDesk Administrator Setup ===\n")
 
     username = input("Username: ").strip()
@@ -17,6 +20,7 @@ def create_admin():
         print("All fields are required.")
         return
 
+    # Basic format check only; this does not verify ownership of the address.
     if "@" not in email:
         print("Invalid email address.")
         return
@@ -41,6 +45,7 @@ def create_admin():
         print("Passwords do not match.")
         return
 
+    # Store only the derived hash, never the entered password.
     password_hash = hash_password(password)
 
     try:
@@ -71,10 +76,12 @@ def create_admin():
         print(f"Username: {username}")
         print("Role: admin")
 
+    # The database enforces username and email uniqueness.
     except sqlite3.IntegrityError:
         print("Account creation failed: check for duplicate username or email.")
 
 
+# Running as a module initializes missing tables before prompting.
 if __name__ == "__main__":
     init_db()
     create_admin()

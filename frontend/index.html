@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- ResolveDesk support workspace. FastAPI serves this page after session validation; app.js loads and renders ticket data. -->
 <html lang="en">
 
 <head>
@@ -11,6 +12,7 @@
 </head>
 
 <body>
+    <!-- Sidebar branding, in-page navigation and sign-out action. -->
     <aside>
         <div class="brand"><span class="logo">R<span>·</span></span>
             <div>ResolveDesk<small>SUPPORT WORKSPACE</small></div>
@@ -24,6 +26,7 @@
         <div class="sidefoot"><span class="dot"></span> Local MVP workspace<br><small>Single-team prototype</small>
         </div>
     </aside>
+    <!-- Primary support workspace. -->
     <main>
         <header>
             <div>
@@ -32,12 +35,14 @@
                 <p>Manage requests, prioritize issues and keep work moving.</p>
             </div><button class="primary" id="new">＋ New ticket</button>
         </header>
+        <!-- Summary cards populated from the loaded ticket collection. -->
         <section id="overview" aria-label="Ticket statistics" class="stats">
             <article><span>Total tickets</span><strong id="total">—</strong><small>All requests</small></article>
             <article><span>Open</span><strong id="open">—</strong><small>Awaiting action</small></article>
             <article><span>In progress</span><strong id="progress">—</strong><small>Being handled</small></article>
             <article><span>Resolved</span><strong id="resolved">—</strong><small>Completed requests</small></article>
         </section>
+        <!-- Search, filters, errors and ticket results. -->
         <section class="panel" id="tickets">
             <div class="panelhead">
                 <div>
@@ -45,6 +50,7 @@
                     <p id="count">Loading requests…</p>
                 </div><button id="refresh" class="secondary">↻ Refresh</button>
             </div>
+            <!-- Client-side filters; these do not alter saved tickets. -->
             <div class="filters"><label class="search"><span>Search</span><input id="search" type="search"
                         placeholder="Ticket, requester, technician…"></label><label>Status<select id="filterStatus">
                         <option value="">All statuses</option>
@@ -59,6 +65,7 @@
                         <option>Low</option>
                     </select></label></div>
             <div id="error" role="alert" hidden></div>
+            <!-- JavaScript builds rows in the empty tbody using safe text nodes. -->
             <div class="tablewrap">
                 <table>
                     <thead>
@@ -74,6 +81,7 @@
                     <tbody id="rows"></tbody>
                 </table>
             </div>
+            <!-- Empty state for no matching tickets. -->
             <div id="empty" hidden>
                 <div class="emptyicon">▤</div>
                 <h3>No tickets to display</h3>
@@ -83,6 +91,7 @@
         <footer>ResolveDesk MVP · Local prototype · <a href="/docs" target="_blank" rel="noopener">API documentation</a>
         </footer>
     </main>
+    <!-- New ticket form; field names match the TicketCreate schema. -->
     <dialog id="createDialog">
         <form id="createForm">
             <div class="dialoghead">
@@ -112,6 +121,7 @@
                     type="submit">Create ticket</button></div>
         </form>
     </dialog>
+    <!-- Ticket management form; requester and description are read-only here. -->
     <dialog id="editDialog">
         <form id="editForm">
             <div class="dialoghead">
@@ -138,6 +148,7 @@
                     class="primary">Save changes</button></div>
         </form>
     </dialog>
+    <!-- Accessible transient feedback for successful operations. -->
     <div id="toast" role="status" hidden></div>
 </body>
 

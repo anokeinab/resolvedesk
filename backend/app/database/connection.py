@@ -1,3 +1,5 @@
+"""Manage SQLite connections and initialize the ticket, user and session tables without replacing existing records."""
+
 from contextlib import contextmanager
 import sqlite3
 from backend.app.core import config
@@ -5,11 +7,15 @@ from backend.app.core import config
 
 @contextmanager
 def db():
+    """Yield a row-aware SQLite connection, commit or roll back the transaction, and close it on exit."""
     conn = sqlite3.connect(config.DB)
+    # Named columns simplify conversion of rows to dictionaries.
     conn.row_factory = sqlite3.Row
+    # SQLite requires foreign-key enforcement to be enabled per connection.
     conn.execute("PRAGMA foreign_keys = ON")
 
     try:
+        # The connection context commits on success and rolls back on error.
         with conn:
             yield conn
     finally:
@@ -17,9 +23,10 @@ def db():
 
 
 def init_db():
+    """Create missing tables and indexes without dropping existing data."""
     with db() as conn:
 
-        # Existing tickets table
+        # Preserve the legacy ticket schema; requester and assignee are still text.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS tickets (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -35,7 +42,7 @@ def init_db():
             )
         """)
 
-        # New users table
+        # Case-insensitive unique identities and a restricted set of roles.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -55,7 +62,7 @@ def init_db():
             )
         """)
 
-                # User sessions table
+        # Store token digests and link sessions to users; deleting a user cascades.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS sessions (
                 token_hash TEXT PRIMARY KEY,
@@ -67,6 +74,7 @@ def init_db():
             )
         """)
 
+        # Index user IDs for session lookup and foreign-key maintenance.
         conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_sessions_user_id
             ON sessions(user_id)

@@ -1,7 +1,13 @@
+/**
+ * Browser login/logout controller. Session tokens are managed by HTTP-only cookies, not local storage.
+ */
+
+// This module runs on both pages; only bind controls that exist.
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
     loginForm.addEventListener("submit", async (event) => {
+        // Send JSON instead of a normal HTML form submission.
         event.preventDefault();
 
         const username = document.getElementById("username");
@@ -9,11 +15,13 @@ if (loginForm) {
         const error = document.getElementById("loginError");
         const button = document.getElementById("loginButton");
 
+        // Reset old errors and prevent duplicate login attempts.
         error.hidden = true;
         button.disabled = true;
         button.textContent = "Signing in...";
 
         try {
+            // Same-origin requests allow the browser to process the session cookie.
             const response = await fetch("/api/auth/login", {
                 method: "POST",
                 credentials: "same-origin",
@@ -34,6 +42,7 @@ if (loginForm) {
                 throw new Error("Unable to sign in. Please try again.");
             }
 
+            // The backend checks the cookie before serving the dashboard.
             window.location.replace("/");
 
         } catch (err) {
@@ -41,6 +50,7 @@ if (loginForm) {
             error.hidden = false;
 
         } finally {
+            // Clear the password field after the attempt, regardless of outcome.
             password.value = "";
             button.disabled = false;
             button.textContent = "Sign in";
@@ -49,6 +59,7 @@ if (loginForm) {
 }
 
 
+// The workspace sign-out button revokes the server-side session.
 const logoutButton = document.getElementById("logoutButton");
 
 if (logoutButton) {
@@ -65,6 +76,7 @@ if (logoutButton) {
                 throw new Error("Logout failed.");
             }
 
+            // Replace the current history entry after logout.
             window.location.replace("/login");
 
         } catch (err) {

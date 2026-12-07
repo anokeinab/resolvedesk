@@ -1,7 +1,17 @@
+/**
+ * Login screen styles: centered layout, brand, form controls and feedback.
+ */
+
+
+
+/* Consistent box sizing across form elements. */
 * {
     box-sizing: border-box;
 }
 
+
+
+/* Center the sign-in card in the viewport. */
 body {
     margin: 0;
     min-height: 100vh;
@@ -13,6 +23,9 @@ body {
     color: #14233d;
 }
 
+
+
+/* Limit card width while allowing narrow screens. */
 .login-container {
     width: 100%;
     max-width: 460px;
@@ -27,6 +40,9 @@ body {
     box-shadow: 0 12px 35px rgba(20, 35, 61, 0.07);
 }
 
+
+
+/* Brand identity and separator. */
 .brand {
     display: flex;
     align-items: center;
@@ -58,6 +74,9 @@ body {
     color: #64748b;
 }
 
+
+
+/* Heading and introduction. */
 .welcome {
     text-align: center;
     margin: 28px 0;
@@ -73,6 +92,9 @@ body {
     color: #64748b;
 }
 
+
+
+/* Credential field labels and input spacing. */
 label {
     display: block;
     margin: 18px 0 8px;
@@ -88,11 +110,17 @@ input {
     font-size: 14px;
 }
 
+
+
+/* Visible keyboard focus indicator. */
 input:focus {
     outline: 2px solid #285ad8;
     outline-offset: 1px;
 }
 
+
+
+/* Primary sign-in action and interaction states. */
 button {
     width: 100%;
     padding: 14px;
@@ -115,6 +143,9 @@ button:disabled {
     cursor: wait;
 }
 
+
+
+/* Authentication error feedback. */
 .error {
     background: #fef2f2;
     color: #b91c1c;
@@ -123,6 +154,9 @@ button:disabled {
     font-size: 13px;
 }
 
+
+
+/* Supporting text and footer. */
 .secure-message {
     text-align: center;
     font-size: 12px;

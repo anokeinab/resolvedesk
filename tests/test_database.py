@@ -1,3 +1,5 @@
+"""Regression test for compatibility with the original ticket-only SQLite schema."""
+
 import sqlite3
 from fastapi.testclient import TestClient
 from backend.app.core import config
@@ -5,6 +7,7 @@ from backend.app.main import app
 
 
 def test_legacy_database_preserved(tmp_path, monkeypatch, login_as_admin):
+    """Start with a legacy record, initialize new tables and verify existing and new tickets."""
     # Original v1.0 schema and existing record; no migration needed.
     old_db = tmp_path / "resolvedesk.db"
     with sqlite3.connect(old_db) as conn:
@@ -28,6 +31,7 @@ def test_legacy_database_preserved(tmp_path, monkeypatch, login_as_admin):
                 "2026-01-01T00:00:00+00:00",
             ),
         )
+    # Startup must add users/sessions without destroying legacy tickets.
     monkeypatch.setattr(config, "DB", old_db)
     with TestClient(app) as client:
         login_as_admin(client)

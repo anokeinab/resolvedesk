@@ -1,3 +1,5 @@
+"""Integration tests for login, logout, session expiration, dashboard access and administrator-only ticket authorization."""
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -7,11 +9,14 @@ from backend.app.core.security import hash_password
 from backend.app.database.connection import db, init_db
 
 
+# Dummy credentials used exclusively with the temporary test database.
 TEST_PASSWORD = "ResolveDeskTest123!"
 
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    """Create an isolated SQLite database with a dummy administrator and yield a test client."""
+    # Redirect all database access before application startup.
     monkeypatch.setattr(
         config, "DB", tmp_path / "test_auth.db"
     )
@@ -41,6 +46,7 @@ def client(tmp_path, monkeypatch):
 
 
 def test_login_logout(client):
+    """Check authentication, cookie handling, logout and rejection of a revoked token."""
     assert client.get("/api/auth/me").status_code == 401
 
     response = client.post(
@@ -68,6 +74,7 @@ def test_login_logout(client):
 
 
 def test_invalid_credentials(client):
+    """Reject an incorrect password without establishing an authenticated session."""
     response = client.post(
         "/api/auth/login",
         json={
@@ -81,6 +88,7 @@ def test_invalid_credentials(client):
 
 
 def test_expired_session(client):
+    """Reject an otherwise valid token after its stored expiration time."""
     response = client.post(
         "/api/auth/login",
         json={
@@ -92,11 +100,13 @@ def test_expired_session(client):
     assert response.status_code == 200
 
     with db() as conn:
+        # Force expiry without waiting for the normal eight-hour timeout.
         conn.execute("UPDATE sessions SET expires_at = 0")
 
     assert client.get("/api/auth/me").status_code == 401
 
 def test_dashboard_access(client):
+    """Require a session for the workspace and redirect after logout."""
     response = client.get("/", follow_redirects=False)
 
     assert response.status_code == 303
@@ -119,6 +129,7 @@ def test_dashboard_access(client):
     assert client.get("/", follow_redirects=False).status_code == 303
 
 def test_unauthenticated_ticket_access(client):
+    """Reject anonymous requests to every ticket endpoint with HTTP 401."""
 
     assert client.get("/api/tickets").status_code == 401
 
@@ -135,6 +146,7 @@ def test_unauthenticated_ticket_access(client):
     "role", ["employee", "technician"]
 )
 def test_non_admin_ticket_access(client, role):
+    """Reject authenticated employee and technician ticket requests with HTTP 403."""
 
     with db() as conn:
         conn.execute(
