@@ -3,6 +3,7 @@
 from contextlib import contextmanager
 import sqlite3
 from backend.app.core import config
+from backend.app.database.migrations import migrate_ticket_ownership
 
 
 @contextmanager
@@ -25,8 +26,10 @@ def db():
 def init_db():
     """Create missing tables and indexes without dropping existing data."""
     with db() as conn:
+        # Serialize schema changes and make initialization atomic, including DDL.
+        conn.execute("BEGIN IMMEDIATE")
 
-        # Preserve the legacy ticket schema; requester and assignee are still text.
+        # Create the base ticket schema; retain legacy display names for compatibility.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS tickets (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -79,3 +82,6 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_sessions_user_id
             ON sessions(user_id)
         """)
+
+        # Add ownership relationships only after the referenced users table exists.
+        migrate_ticket_ownership(conn)
