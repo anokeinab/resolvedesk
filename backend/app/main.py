@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from backend.app.core.config import FRONTEND_DIR
 from backend.app.database.connection import init_db
-from backend.app.routes import health, tickets
+from backend.app.routes import health, tickets, users
 from backend.app.routes.auth import router as auth_router
 from fastapi import Request
 from fastapi.responses import RedirectResponse
@@ -24,6 +24,7 @@ app = FastAPI(title='ResolveDesk', version='1.1.0', lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(tickets.router)
 app.include_router(auth_router)
+app.include_router(users.router)
 app.mount('/static', StaticFiles(directory=FRONTEND_DIR / 'assets'), name='static')
 
 @app.get("/login", include_in_schema=False)
