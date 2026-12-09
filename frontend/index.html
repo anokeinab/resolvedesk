@@ -19,10 +19,12 @@
         </div>
         <nav><a href="#overview" class="navlink">▦ &nbsp; Overview</a><a href="#tickets" class="navlink">▤ &nbsp; All
                 tickets</a>
+            <a href="#users" id="usersNav" class="navlink" hidden>▦ &nbsp; Users</a>
             <button id="logoutButton" class="secondary" type="button">
                 Sign out
             </button>
         </nav>
+        <div id="accountInfo" class="account-info" aria-live="polite">Checking session…</div>
         <div class="sidefoot"><span class="dot"></span> Local MVP workspace<br><small>Single-team prototype</small>
         </div>
     </aside>
@@ -33,11 +35,11 @@
                 <div class="eyebrow">WORKSPACE / SERVICE DESK</div>
                 <h1>Support overview</h1>
                 <p>Manage requests, prioritize issues and keep work moving.</p>
-            </div><button class="primary" id="new">＋ New ticket</button>
+            </div><button class="primary" id="new" disabled>＋ New ticket</button>
         </header>
         <!-- Summary cards populated from the loaded ticket collection. -->
         <section id="overview" aria-label="Ticket statistics" class="stats">
-            <article><span>Total tickets</span><strong id="total">—</strong><small>All requests</small></article>
+            <article><span>Total tickets</span><strong id="total">—</strong><small id="scopeLabel">Accessible requests</small></article>
             <article><span>Open</span><strong id="open">—</strong><small>Awaiting action</small></article>
             <article><span>In progress</span><strong id="progress">—</strong><small>Being handled</small></article>
             <article><span>Resolved</span><strong id="resolved">—</strong><small>Completed requests</small></article>
@@ -46,7 +48,7 @@
         <section class="panel" id="tickets">
             <div class="panelhead">
                 <div>
-                    <h2>Support tickets</h2>
+                    <h2 id="ticketHeading">Support tickets</h2>
                     <p id="count">Loading requests…</p>
                 </div><button id="refresh" class="secondary">↻ Refresh</button>
             </div>
@@ -88,6 +90,13 @@
                 <p>Create a ticket or change your filters.</p>
             </div>
         </section>
+        <!-- Account administration is enabled only after the server confirms an admin session. -->
+        <section class="panel users-panel" id="users" hidden>
+            <div class="panelhead"><div><h2>User management</h2><p id="userCount">Registered accounts</p></div>
+                <div class="user-actions"><button id="refreshUsers" class="secondary" type="button">Refresh</button><button id="newUser" class="primary" type="button">＋ New user</button></div></div>
+            <div id="usersError" class="formerror user-error" role="alert" hidden></div>
+            <div class="tablewrap"><table><thead><tr><th>Account</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody id="userRows"></tbody></table></div>
+        </section>
         <footer>ResolveDesk MVP · Local prototype · <a href="/docs" target="_blank" rel="noopener">API documentation</a>
         </footer>
     </main>
@@ -100,8 +109,8 @@
                     <h2>Create support ticket</h2>
                 </div><button type="button" class="close" aria-label="Close">×</button>
             </div><label>Issue title<input name="title" required minlength="3" maxlength="120"
-                    placeholder="e.g. Cannot connect to office Wi-Fi"></label><label>Requester name<input
-                    name="requester" required minlength="2" maxlength="100" placeholder="Full name"></label>
+                    placeholder="e.g. Cannot connect to office Wi-Fi"></label><label id="createOwnerField" hidden>Requester account<select name="requester_id" disabled></select></label>
+            <p id="createOwnerNote" class="meta">The ticket will be linked to your account.</p>
             <div class="formrow"><label>Category<select name="category">
                         <option>Hardware</option>
                         <option>Software</option>
@@ -132,22 +141,35 @@
             </div>
             <p id="editMeta" class="meta"></p>
             <p id="editDesc" class="description"></p>
-            <div class="formrow"><label>Status<select name="status">
+            <div class="formrow"><label id="editStatusField">Status<select name="status">
                         <option>Open</option>
                         <option>In progress</option>
                         <option>Resolved</option>
-                    </select></label><label>Priority<select name="priority">
+                    </select></label><label id="editPriorityField">Priority<select name="priority">
                         <option>Low</option>
                         <option>Medium</option>
                         <option>High</option>
                         <option>Urgent</option>
-                    </select></label></div><label>Assigned technician<input name="assignee" maxlength="100"
-                    placeholder="Unassigned"></label>
+                    </select></label></div>
+            <label id="editOwnerField" hidden>Requester account<select name="requester_id" disabled></select></label>
+            <label id="editAssigneeField" hidden>Assigned technician<select name="assignee_id" disabled></select></label>
+            <p id="assignmentNote" class="meta"></p>
             <p class="formerror" role="alert"></p>
-            <div class="actions"><button type="button" class="secondary close">Cancel</button><button type="submit"
-                    class="primary">Save changes</button></div>
+            <div class="actions"><button type="button" class="secondary close">Cancel</button><button type="submit" id="saveTicket" class="primary">Save changes</button></div>
         </form>
     </dialog>
+    <!-- A single account form handles creation and editing without storing passwords. -->
+    <dialog id="userDialog"><form id="userForm">
+        <div class="dialoghead"><div><div class="eyebrow">ACCOUNT ADMINISTRATION</div><h2 id="userDialogTitle">New user</h2></div><button type="button" class="close" aria-label="Close">×</button></div>
+        <label>Username<input name="username" required maxlength="128" pattern="[A-Za-z0-9_.\-]+" autocomplete="off"></label>
+        <label>Full name<input name="full_name" required maxlength="100"></label>
+        <label>Email<input name="email" type="email" required maxlength="254"></label>
+        <label id="userPasswordField">Initial password<input name="password" type="password" minlength="15" maxlength="128" autocomplete="new-password"><small>Use a unique password of at least 15 characters.</small></label>
+        <label>Role<select name="role"><option value="employee">Employee</option><option value="technician">Technician</option><option value="admin">Administrator</option></select></label>
+        <label id="userActiveField" hidden>Account status<select name="is_active"><option value="true">Active</option><option value="false">Inactive</option></select></label>
+        <p class="formerror" role="alert"></p>
+        <div class="actions"><button type="button" class="secondary close">Cancel</button><button type="submit" class="primary">Save account</button></div>
+    </form></dialog>
     <!-- Accessible transient feedback for successful operations. -->
     <div id="toast" role="status" hidden></div>
 </body>

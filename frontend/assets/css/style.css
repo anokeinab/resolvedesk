@@ -48,3 +48,10 @@ dialog{border:1px solid var(--line);border-radius:15px;width:min(540px,calc(100%
 
 /* Small-screen card grid, filters and forms. */
 @media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr);gap:10px}.stats article{padding:15px}header{align-items:flex-start;flex-direction:column}.filters{flex-wrap:wrap}.search{flex-basis:100%}.filters>label:not(.search){flex:1}.sidefoot{display:none}.panelhead{padding:17px}.filters{padding:0 17px 17px}.formrow{grid-template-columns:1fr}}
+
+/* Signed-in account and user administration panel. */
+.account-info{margin-top:24px;padding:10px 0;font-size:12px;color:#c9d8ea;overflow-wrap:anywhere}
+.users-panel{margin-top:24px}.user-actions{display:flex;flex-wrap:wrap;gap:8px}.user-error{padding:0 23px 12px}
+#userPasswordField small{display:block;margin-top:6px;color:#6b7c92;font-weight:400}
+/* Keep account navigation and sign-out available on small screens. */
+@media(max-width:920px){aside{flex-wrap:wrap;gap:12px}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:0}.account-info{margin:0}.sidefoot{display:none}}
