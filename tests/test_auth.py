@@ -1,4 +1,4 @@
-"""Integration tests for login, logout, session expiration, dashboard access and administrator-only ticket authorization."""
+"""Integration tests for login, logout, session expiration, dashboard access and authenticated ticket access."""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -142,34 +142,15 @@ def test_unauthenticated_ticket_access(client):
     ).status_code == 401
 
 
-@pytest.mark.parametrize(
-    "role", ["employee", "technician"]
-)
+@pytest.mark.parametrize("role", ["employee", "technician"])
 def test_non_admin_ticket_access(client, role):
-    """Reject authenticated employee and technician ticket requests with HTTP 403."""
-
+    """Allow authenticated scoped reads and reject unauthorized ticket updates."""
     with db() as conn:
-        conn.execute(
-            "UPDATE users SET role = ? WHERE username = ?",
-            (role, "testadmin"),
-        )
-
-    response = client.post(
-        "/api/auth/login",
-        json={
-            "username": "testadmin",
-            "password": TEST_PASSWORD,
-        },
-    )
-
-    assert response.status_code == 200
-
-    assert client.get("/api/tickets").status_code == 403
-
-    assert client.post(
-        "/api/tickets", json={}
-    ).status_code == 403
-
-    assert client.patch(
-        "/api/tickets/1", json={}
-    ).status_code == 403
+        conn.execute("UPDATE users SET role = ? WHERE username = ?", (role, "testadmin"))
+    assert client.post("/api/auth/login", json={
+        "username": "testadmin", "password": TEST_PASSWORD,
+    }).status_code == 200
+    assert client.get("/api/tickets").json() == []
+    assert client.post("/api/tickets", json={}).status_code == 422
+    response = client.patch("/api/tickets/1", json={"status": "Resolved"})
+    assert response.status_code == (403 if role == "employee" else 404)

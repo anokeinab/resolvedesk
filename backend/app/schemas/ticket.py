@@ -1,34 +1,53 @@
-"""Define allowed ticket categories, priorities and statuses and validate ticket API input."""
+"""Validate ticket data; user IDs are optional inputs for administrators only."""
 
 from typing import Literal
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-# Literal types constrain API values to the same choices offered in the UI.
-Category = Literal['Hardware','Software','Network','Access','Cloud','Other']
-Priority = Literal['Low','Medium','High','Urgent']
-Status = Literal['Open','In progress','Resolved']
+Category = Literal['Hardware', 'Software', 'Network', 'Access', 'Cloud', 'Other']
+Priority = Literal['Low', 'Medium', 'High', 'Urgent']
+Status = Literal['Open', 'In progress', 'Resolved']
+
 
 class TicketCreate(BaseModel):
-    """Required fields for a new support request, with a default medium priority."""
+    """Create a ticket; the service derives its owner from the signed-in account."""
+
+    model_config = ConfigDict(extra='forbid')
     title: str = Field(min_length=3, max_length=120)
-    requester: str = Field(min_length=2, max_length=100)
+    # Retained for compatibility with the old form, not used as proof of identity.
+    requester: str | None = Field(default=None, max_length=100)
+    requester_id: int | None = Field(default=None, gt=0, strict=True)
     category: Category
     priority: Priority = 'Medium'
     description: str = Field(min_length=5, max_length=3000)
-    # Normalize before length validation so whitespace-only titles are rejected.
-    @field_validator('title','requester','description',mode='before')
+
+    @field_validator('title', 'requester', 'description', mode='before')
     @classmethod
     def strip(cls, value):
-        """Trim surrounding whitespace before Pydantic validates the field."""
-        return value.strip() if isinstance(value,str) else value
+        """Trim text before applying field length limits."""
+        return value.strip() if isinstance(value, str) else value
+
 
 class TicketUpdate(BaseModel):
-    """Mutable ticket fields accepted by the update endpoint."""
-    status: Status
-    priority: Priority
-    assignee: str = Field(default='', max_length=100)
-    @field_validator('assignee',mode='before')
+    """Accept partial updates; the service enforces role-specific field permissions."""
+
+    model_config = ConfigDict(extra='forbid')
+    status: Status | None = None
+    priority: Priority | None = None
+    assignee: str | None = Field(default=None, max_length=100)
+    assignee_id: int | None = Field(default=None, gt=0, strict=True)
+    requester_id: int | None = Field(default=None, gt=0, strict=True)
+
+    @field_validator('assignee', mode='before')
     @classmethod
     def strip(cls, value):
-        """Trim surrounding whitespace before Pydantic validates the field."""
-        return value.strip() if isinstance(value,str) else value
+        """Normalize the legacy display-only assignee field."""
+        return value.strip() if isinstance(value, str) else value
+
+    @model_validator(mode='after')
+    def validate_patch(self):
+        """Reject empty updates; only assignee_id may explicitly be cleared."""
+        if not self.model_fields_set:
+            raise ValueError('Provide at least one field')
+        if any(getattr(self, key) is None for key in self.model_fields_set - {'assignee_id'}):
+            raise ValueError('Only assignee_id may be null')
+        return self
