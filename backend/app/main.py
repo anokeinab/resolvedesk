@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from backend.app.core.config import FRONTEND_DIR
+from backend.app.core.request_security import security_middleware
 from backend.app.database.connection import init_db
 from backend.app.routes import health, tickets, users
 from backend.app.routes.auth import router as auth_router
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
 
 # Register HTTP endpoints before mounting the shared frontend assets.
 app = FastAPI(title='ResolveDesk', version='1.1.0', lifespan=lifespan)
+app.middleware("http")(security_middleware)
 app.include_router(health.router)
 app.include_router(tickets.router)
 app.include_router(auth_router)

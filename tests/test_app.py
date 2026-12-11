@@ -17,7 +17,7 @@ def test_ticket_lifecycle(tmp_path, monkeypatch, login_as_admin):
         "description": "Cannot connect to the office wireless network.",
     }
 
-    with TestClient(main.app) as client:
+    with TestClient(main.app, headers={"Origin": "http://127.0.0.1:8002"}) as client:
         # Verify the redirect itself rather than following it to the login page.
         response = client.get("/", follow_redirects=False)
         assert response.status_code == 303
@@ -61,7 +61,7 @@ def test_ticket_lifecycle(tmp_path, monkeypatch, login_as_admin):
 
     # Close the first client before restarting the application with a fresh one.
     # A new client has its own cookies and must authenticate again.
-    with TestClient(main.app) as client:
+    with TestClient(main.app, headers={"Origin": "http://127.0.0.1:8002"}) as client:
         login_as_admin(client)
         response = client.get("/api/tickets")
         assert response.status_code == 200

@@ -17,7 +17,7 @@ def workspace(tmp_path, monkeypatch, login_as_admin):
     """Create isolated accounts with independent cookie jars and a temporary database."""
     monkeypatch.setattr(config, 'DB', tmp_path / 'permissions.db')
     with ExitStack() as stack:
-        admin = stack.enter_context(TestClient(app))
+        admin = stack.enter_context(TestClient(app, headers={"Origin": "http://127.0.0.1:8002"}))
         login_as_admin(admin)
         clients = {'admin': admin}
         users = {'admin': admin.get('/api/auth/me').json()['user']}
@@ -29,7 +29,7 @@ def workspace(tmp_path, monkeypatch, login_as_admin):
             })
             assert response.status_code == 201, response.text
             users[name] = response.json()
-            client = stack.enter_context(TestClient(app))
+            client = stack.enter_context(TestClient(app, headers={"Origin": "http://127.0.0.1:8002"}))
             assert client.post('/api/auth/login', json={'username': name, 'password': PASSWORD}).status_code == 200
             clients[name] = client
         yield clients, users

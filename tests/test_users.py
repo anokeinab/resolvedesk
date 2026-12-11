@@ -14,7 +14,7 @@ PASSWORD = "ResolveDeskDummyPassword123!"
 def client(tmp_path, monkeypatch, login_as_admin):
     """Use the existing administrator fixture, never the real database."""
     monkeypatch.setattr(config, "DB", tmp_path / "users.db")
-    with TestClient(app) as c:
+    with TestClient(app, headers={"Origin": "http://127.0.0.1:8002"}) as c:
         login_as_admin(c)
         yield c
 
@@ -90,7 +90,7 @@ def test_session_revocation(client):
     """Role changes and deactivation revoke tokens; reactivation does not restore them."""
     tech = create(client)
     path = f"/api/users/{tech['id']}"
-    with TestClient(app) as other:
+    with TestClient(app, headers={"Origin": "http://127.0.0.1:8002"}) as other:
         def login():
             return other.post("/api/auth/login", json={"username": "tech1", "password": PASSWORD})
         assert login().status_code == 200
@@ -110,7 +110,7 @@ def test_user_api_requires_admin(client, role, expected):
     """Reject every user endpoint for anonymous and non-admin requests."""
     if role:
         create(client, "restricted", role)
-    with TestClient(app) as other:
+    with TestClient(app, headers={"Origin": "http://127.0.0.1:8002"}) as other:
         if role:
             assert other.post("/api/auth/login", json={"username": "restricted", "password": PASSWORD}).status_code == 200
         for path in ("/api/users", "/api/users/technicians", "/api/users/1"):

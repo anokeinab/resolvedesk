@@ -3,6 +3,10 @@
 import os
 
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
+from backend.app.services.login_throttle import reserve_login_attempt
 
 from backend.app.schemas.auth import (
     LoginRequest,
@@ -16,9 +20,26 @@ from backend.app.services.auth_service import (
 )
 
 
+class CredentialRoute(APIRoute):
+    """Do not reflect submitted credentials in FastAPI validation errors."""
+
+    def get_route_handler(self):
+        handler = super().get_route_handler()
+
+        async def safe_handler(request):
+            try:
+                return await handler(request)
+            except RequestValidationError:
+                return JSONResponse(
+                    {"detail": "Invalid authentication data"}, status_code=422
+                )
+        return safe_handler
+
+
 router = APIRouter(
     prefix="/api/auth",
     tags=["Authentication"],
+    route_class=CredentialRoute,
 )
 
 COOKIE_NAME = "resolvedesk_session"
@@ -29,6 +50,15 @@ COOKIE_SECURE = os.getenv("COOKIE_SECURE", "0") == "1"
 @router.post("/login", response_model=AuthResponse)
 def login(data: LoginRequest, request: Request, response: Response):
     """Validate credentials, revoke an existing browser session and issue a new session cookie."""
+    # Use the peer address supplied by the server, not a raw forwarded header.
+    ip = request.client.host if request.client else "unknown"
+    retry_after = reserve_login_attempt(data.username, ip)
+    if retry_after:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many sign-in attempts. Please try again later.",
+            headers={"Retry-After": str(retry_after)},
+        )
     user = authenticate_user(data.username, data.password)
 
     if user is None:

@@ -41,7 +41,7 @@ def client(tmp_path, monkeypatch):
             ),
         )
 
-    with TestClient(app) as test_client:
+    with TestClient(app, headers={"Origin": "http://127.0.0.1:8002"}) as test_client:
         yield test_client
 
 

@@ -26,13 +26,18 @@ if (loginForm) {
                 method: "POST",
                 credentials: "same-origin",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
+                    "X-ResolveDesk-Request": "1"
                 },
                 body: JSON.stringify({
                     username: username.value.trim(),
                     password: password.value
                 })
             });
+
+            if (response.status === 429) {
+                throw new Error("Too many sign-in attempts. Please try again later.");
+            }
 
             if (response.status === 401) {
                 throw new Error("Invalid username or password.");
@@ -69,7 +74,8 @@ if (logoutButton) {
         try {
             const response = await fetch("/api/auth/logout", {
                 method: "POST",
-                credentials: "same-origin"
+                credentials: "same-origin",
+                headers: { "X-ResolveDesk-Request": "1" }
             });
 
             if (!response.ok) {

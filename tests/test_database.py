@@ -33,7 +33,7 @@ def test_legacy_database_preserved(tmp_path, monkeypatch, login_as_admin):
         )
     # Startup must add users/sessions without destroying legacy tickets.
     monkeypatch.setattr(config, "DB", old_db)
-    with TestClient(app) as client:
+    with TestClient(app, headers={"Origin": "http://127.0.0.1:8002"}) as client:
         login_as_admin(client)
         records = client.get("/api/tickets").json()
         assert len(records) == 1

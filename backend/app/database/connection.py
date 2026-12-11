@@ -85,3 +85,16 @@ def init_db():
 
         # Add ownership relationships only after the referenced users table exists.
         migrate_ticket_ownership(conn)
+
+        # Persist login throttles so restarting the server cannot reset counters.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS login_attempts (
+                bucket TEXT PRIMARY KEY,
+                attempts INTEGER NOT NULL CHECK (attempts > 0),
+                expires_at INTEGER NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_login_attempts_expiry
+            ON login_attempts(expires_at)
+        """)
