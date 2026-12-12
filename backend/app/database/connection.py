@@ -1,21 +1,100 @@
+"""Manage SQLite connections and initialize the ticket, user and session tables without replacing existing records."""
+
 from contextlib import contextmanager
 import sqlite3
 from backend.app.core import config
+from backend.app.database.migrations import migrate_ticket_ownership
+
 
 @contextmanager
 def db():
+    """Yield a row-aware SQLite connection, commit or roll back the transaction, and close it on exit."""
     conn = sqlite3.connect(config.DB)
+    # Named columns simplify conversion of rows to dictionaries.
     conn.row_factory = sqlite3.Row
+    # SQLite requires foreign-key enforcement to be enabled per connection.
+    conn.execute("PRAGMA foreign_keys = ON")
+
     try:
+        # The connection context commits on success and rolls back on error.
         with conn:
             yield conn
     finally:
         conn.close()
 
+
 def init_db():
+    """Create missing tables and indexes without dropping existing data."""
     with db() as conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS tickets (
-            id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
-            requester TEXT NOT NULL, category TEXT NOT NULL, priority TEXT NOT NULL,
-            description TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'Open',
-            assignee TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+        # Serialize schema changes and make initialization atomic, including DDL.
+        conn.execute("BEGIN IMMEDIATE")
+
+        # Create the base ticket schema; retain legacy display names for compatibility.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS tickets (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                requester TEXT NOT NULL,
+                category TEXT NOT NULL,
+                priority TEXT NOT NULL,
+                description TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'Open',
+                assignee TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+
+        # Case-insensitive unique identities and a restricted set of roles.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'employee'
+                    CHECK (role IN (
+                        'admin',
+                        'technician',
+                        'employee'
+                    )),
+                is_active INTEGER NOT NULL DEFAULT 1
+                    CHECK (is_active IN (0, 1)),
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        # Store token digests and link sessions to users; deleting a user cascades.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                token_hash TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                FOREIGN KEY (user_id)
+                    REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
+
+        # Index user IDs for session lookup and foreign-key maintenance.
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_sessions_user_id
+            ON sessions(user_id)
+        """)
+
+        # Add ownership relationships only after the referenced users table exists.
+        migrate_ticket_ownership(conn)
+
+        # Persist login throttles so restarting the server cannot reset counters.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS login_attempts (
+                bucket TEXT PRIMARY KEY,
+                attempts INTEGER NOT NULL CHECK (attempts > 0),
+                expires_at INTEGER NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_login_attempts_expiry
+            ON login_attempts(expires_at)
+        """)

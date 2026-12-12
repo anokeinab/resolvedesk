@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- ResolveDesk sign-in screen. auth.js submits credentials as JSON and the server issues an HTTP-only session cookie. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Sign In | ResolveDesk</title>
+
+    <link rel="stylesheet" href="/static/css/login.css">
+    <script type="module" src="/static/js/auth.js"></script>
+</head>
+
+<body>
+
+    <main class="login-container">
+
+        <div class="login-card">
+
+            <!-- Product identity. -->
+            <div class="brand">
+                <div class="logo">R·</div>
+                <div>
+                    <h2>ResolveDesk</h2>
+                    <span>IT SERVICE MANAGEMENT</span>
+                </div>
+            </div>
+
+            <!-- Sign-in introduction. -->
+            <div class="welcome">
+                <h1>Welcome back</h1>
+                <p>Sign in to your support workspace.</p>
+            </div>
+
+            <!-- Credential inputs and validation feedback; JavaScript intercepts submission. -->
+            <form id="loginForm"
+                  method="post"
+                  action="/api/auth/login">
+
+                <label for="username">Username</label>
+
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    placeholder="Enter your username"
+                    autocomplete="username"
+                    maxlength="128"
+                    required
+                >
+
+                <label for="password">Password</label>
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    maxlength="128"
+                    required
+                >
+
+                <!-- Announce failed authentication to assistive technology. -->
+                <p id="loginError"
+                   class="error"
+                   role="alert"
+                   hidden></p>
+
+                <!-- Disabled while the login request is pending. -->
+                <button id="loginButton" type="submit">
+                    Sign in
+                </button>
+
+            </form>
+
+            <div class="secure-message">
+                Secure authentication
+            </div>
+
+        </div>
+
+        <footer>
+            &copy; ResolveDesk · IT Service Management
+        </footer>
+
+    </main>
+
+</body>
+</html>
