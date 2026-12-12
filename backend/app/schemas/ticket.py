@@ -3,8 +3,8 @@
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-Category = Literal['Hardware', 'Software', 'Network', 'Access', 'Cloud', 'Other']
-Priority = Literal['Low', 'Medium', 'High', 'Urgent']
+Category = Literal['Unclassified', 'Hardware', 'Software', 'Network', 'Access', 'Cloud', 'Other']
+Priority = Literal['Pending triage', 'Low', 'Medium', 'High', 'Urgent']
 Status = Literal['Open', 'In progress', 'Resolved']
 
 
@@ -16,8 +16,9 @@ class TicketCreate(BaseModel):
     # Retained for compatibility with the old form, not used as proof of identity.
     requester: str | None = Field(default=None, max_length=100)
     requester_id: int | None = Field(default=None, gt=0, strict=True)
-    category: Category
-    priority: Priority = 'Medium'
+    # Unreviewed requests carry neutral values until an administrator triages them.
+    category: Category = 'Unclassified'
+    priority: Priority = 'Pending triage'
     description: str = Field(min_length=5, max_length=3000)
 
     @field_validator('title', 'requester', 'description', mode='before')
@@ -32,6 +33,7 @@ class TicketUpdate(BaseModel):
 
     model_config = ConfigDict(extra='forbid')
     status: Status | None = None
+    category: Category | None = None
     priority: Priority | None = None
     assignee: str | None = Field(default=None, max_length=100)
     assignee_id: int | None = Field(default=None, gt=0, strict=True)

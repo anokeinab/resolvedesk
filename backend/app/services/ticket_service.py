@@ -59,6 +59,9 @@ def create_ticket(ticket: TicketCreate, user):
         actor = _actor(conn, user)
         if 'requester_id' in ticket.model_fields_set and actor['role'] != 'admin':
             raise HTTPException(403, 'Only administrators may select a requester')
+        # Reject explicit classification from non-admin clients, including forged API requests.
+        if actor['role'] != 'admin' and ticket.model_fields_set & {'category', 'priority'}:
+            raise HTTPException(403, 'Only administrators may select category or priority')
         owner = actor if ticket.requester_id is None else _active_user(conn, ticket.requester_id)
         # Ignore arbitrary client-supplied display names; use the verified account.
         cur = conn.execute(

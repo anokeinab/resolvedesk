@@ -8,7 +8,7 @@ from backend.app.core import config
 from backend.app.database.connection import db
 
 PASSWORD = 'ResolveDeskDummyPassword123!'
-PAYLOAD = {'title': 'Network down', 'category': 'Network', 'priority': 'High',
+PAYLOAD = {'title': 'Network down',
            'description': 'Unable to access office network.'}
 
 
@@ -106,10 +106,10 @@ def test_technician_status_only(workspace):
     """An assigned technician can change status, but cannot change priority or either user relationship."""
     c, u = workspace
     ticket = create(c['employee1'])
-    response = patch(c['admin'], ticket, assignee_id=u['tech1']['id'])
+    response = patch(c['admin'], ticket, assignee_id=u['tech1']['id'], category='Network', priority='High')
     assert response.status_code == 200
     assert response.json()['assignee'] == u['tech1']['full_name']
-    for forbidden in ({'priority': 'Low'}, {'assignee': 'Someone Else'}, {'assignee_id': None},
+    for forbidden in ({'category': 'Hardware'}, {'priority': 'Low'}, {'assignee': 'Someone Else'}, {'assignee_id': None},
                       {'assignee_id': u['tech2']['id']}, {'requester_id': u['tech1']['id']}):
         assert patch(c['tech1'], ticket, status='Resolved', **forbidden).status_code == 403
     response = patch(c['tech1'], ticket, status='In progress')
@@ -175,3 +175,35 @@ def test_reject_unrecognized_fields(workspace):
     assert c['employee1'].post('/api/tickets', json={**PAYLOAD, 'assignee_id': u['tech1']['id']}).status_code == 422
     assert patch(c['admin'], ticket, title='New title').status_code == 422
     assert patch(c['admin'], ticket, status=None).status_code == 422
+
+
+@pytest.mark.parametrize('role', ['employee1', 'tech1'])
+def test_requesters_cannot_classify_tickets(workspace, role):
+    """Non-admin requests receive neutral defaults and cannot supply triage fields."""
+    c, u = workspace
+    ticket = create(c[role])
+    assert ticket['category'] == 'Unclassified'
+    assert ticket['priority'] == 'Pending triage'
+    assert ticket['status'] == 'Open'
+    for fields in ({'category': 'Network'}, {'priority': 'Urgent'},
+                   {'category': 'Unclassified', 'priority': 'Pending triage'}):
+        assert c[role].post('/api/tickets', json={**PAYLOAD, **fields}).status_code == 403
+    assert ids(c[role]) == {ticket['id']}
+
+
+def test_admin_triage(workspace):
+    """Admin can classify new or existing requests and preserve the verified owner."""
+    c, u = workspace
+    ticket = create(c['employee1'])
+    result = patch(c['admin'], ticket, category='Access', priority='High', assignee_id=u['tech1']['id'])
+    assert result.status_code == 200
+    row = result.json()
+    assert row['category'] == 'Access' and row['priority'] == 'High'
+    assert row['requester_id'] == u['employee1']['id']
+    assert row['assignee_id'] == u['tech1']['id']
+    assert c['employee1'].get('/api/tickets').json()[0]['priority'] == 'High'
+    assert patch(c['admin'], ticket, category='Invalid').status_code == 422
+    explicit = create(c['admin'], category='Hardware', priority='Urgent')
+    assert explicit['category'] == 'Hardware' and explicit['priority'] == 'Urgent'
+    assert patch(c['tech1'], ticket, status='Resolved', category='Network').status_code == 403
+    assert patch(c['tech1'], ticket, status='Resolved').status_code == 200

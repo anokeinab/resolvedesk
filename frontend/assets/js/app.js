@@ -86,6 +86,9 @@ async function edit(ticket) {
   $('editDesc').textContent = ticket.description;
   form.elements.status.value = ticket.status;
   form.elements.priority.value = ticket.priority;
+  form.elements.category.value = ticket.category;
+  $('editCategoryField').hidden = !admin;
+  form.elements.category.disabled = !admin;
   form.elements.status.disabled = !writable;
   form.elements.priority.disabled = !admin;
   $('saveTicket').hidden = !writable;
@@ -118,6 +121,11 @@ $('new').addEventListener('click', async () => {
   form.reset();
   form.querySelector('.formerror').textContent = '';
   const admin = actor.role === 'admin';
+  // Disabled controls are omitted from FormData, not merely visually hidden.
+  $('createTriageFields').hidden = !admin;
+  $('createTriageNote').hidden = admin;
+  form.elements.category.disabled = !admin;
+  form.elements.priority.disabled = !admin;
   $('createOwnerField').hidden = !admin;
   form.elements.requester_id.disabled = true;
   if (admin) {
