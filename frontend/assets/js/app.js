@@ -1,5 +1,6 @@
 /** Role-aware ticket workspace. The API remains the authority for every operation. */
 import { api } from './api.js';
+import { openConversation } from './comments.js';
 import { $, label, date, el } from './utils.js';
 import { initUsers, refreshAccounts, accountOptions, showError } from './users.js';
 
@@ -113,6 +114,7 @@ async function edit(ticket) {
     }
   }
   $('editDialog').showModal();
+  openConversation(ticket.id);
 }
 
 /** Open a new request; only administrators may select another verified requester. */

@@ -169,6 +169,21 @@
             <p class="formerror" role="alert"></p>
             <div class="actions"><button type="button" class="secondary close">Cancel</button><button type="submit" id="saveTicket" class="primary">Save changes</button></div>
         </form>
+        <!-- Public conversation is a separate form: sending a reply never saves ticket edits. -->
+        <section id="conversationPanel" class="conversation" aria-labelledby="conversationHeading" hidden>
+            <div class="conversation-head">
+                <div><h3 id="conversationHeading">Conversation</h3><p class="meta">Visible to the requester, assigned technician and administrators.</p></div>
+                <button id="commentRefresh" class="secondary" type="button">Refresh</button>
+            </div>
+            <p id="commentStatus" class="meta" role="status" aria-live="polite"></p>
+            <p id="commentError" class="formerror" role="alert" hidden></p>
+            <div id="commentList" class="comment-list" role="log" aria-label="Ticket replies" tabindex="0"></div>
+            <form id="commentForm">
+                <label for="commentBody">Write a reply</label>
+                <textarea id="commentBody" name="body" maxlength="3000" rows="3" required disabled placeholder="Add information or ask a question…"></textarea>
+                <div class="actions"><button id="commentSend" type="submit" class="primary" disabled>Send reply</button></div>
+            </form>
+        </section>
     </dialog>
     <!-- A single account form handles creation and editing without storing passwords. -->
     <dialog id="userDialog"><form id="userForm">

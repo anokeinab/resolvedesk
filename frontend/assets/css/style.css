@@ -55,3 +55,17 @@ dialog{border:1px solid var(--line);border-radius:15px;width:min(540px,calc(100%
 #userPasswordField small{display:block;margin-top:6px;color:#6b7c92;font-weight:400}
 /* Keep account navigation and sign-out available on small screens. */
 @media(max-width:920px){aside{flex-wrap:wrap;gap:12px}nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:0}.account-info{margin:0}.sidefoot{display:none}}
+
+/* Public conversation: independent of the ticket management form. */
+.conversation{border-top:1px solid var(--line);margin-top:22px;padding-top:20px;display:grid;gap:12px}
+.conversation-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.conversation-head h3{margin:0;font-size:18px;letter-spacing:-.2px}
+.comment-list{display:grid;gap:10px;max-height:300px;overflow:auto;overscroll-behavior:contain;padding:3px;min-width:0}
+.comment-message{border:1px solid var(--line);background:#f6f8fb;border-radius:9px;padding:12px;min-width:0}
+.comment-author{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 10px;overflow-wrap:anywhere;font-size:13px}
+.comment-author small{color:#62738b;font-size:11px;font-weight:400}
+.comment-message p{white-space:pre-wrap;overflow-wrap:anywhere;color:#233c55;margin:8px 0 0;font-size:14px}
+#commentForm{gap:8px}
+#commentStatus:empty{display:none}
+#commentError{overflow-wrap:anywhere}
+#editDialog{max-height:calc(100dvh - 32px);overflow:auto}
