@@ -98,3 +98,24 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_login_attempts_expiry
             ON login_attempts(expires_at)
         """)
+
+        # Public messages preserve verified authors and ticket relationships.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS ticket_comments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE RESTRICT,
+                author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+                author_name TEXT NOT NULL,
+                author_role TEXT NOT NULL CHECK (author_role IN ('admin', 'technician', 'employee')),
+                body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 3000),
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_ticket_comments_ticket_id
+            ON ticket_comments(ticket_id, id)
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_ticket_comments_author_id
+            ON ticket_comments(author_id)
+        """)
