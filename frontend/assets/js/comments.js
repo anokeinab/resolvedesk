@@ -19,7 +19,7 @@ function active(state) {
 /** Keep controls disabled during requests and until the API confirms access. */
 function controls(state) {
   if (!active(state)) return;
-  $('commentRefresh').disabled = state.busy;
+  $('commentRefresh').disabled = state.busy || state.revoked;
   $('commentRefresh').textContent = state.more ? 'Load more' : 'Refresh';
   body.disabled = !state.allowed;
   $('commentSend').disabled = !state.allowed || state.busy;
@@ -37,7 +37,13 @@ function appendMessage(message) {
   list.append(article);
 }
 
-/** Remove previously loaded messages when the API cannot confirm access. */
+/** Stop the current automatic refresh without changing the selected ticket. */
+function stopPolling() {
+  clearInterval(timer);
+  timer = null;
+}
+
+/** Clear cached messages on failure and stop polling when access is revoked. */
 function invalidate(state, error) {
   if (!active(state)) return;
   state.allowed = false;
@@ -48,6 +54,18 @@ function invalidate(state, error) {
   $('commentStatus').textContent = 'Conversation unavailable. Refresh to retry.';
   $('commentError').textContent = error.message;
   $('commentError').hidden = false;
+
+  // An invalid session or revoked ticket access is not a transient network error.
+  // Stop background requests and remove the draft from the now-restricted view.
+  if ([401, 403, 404].includes(error.status)) {
+    state.revoked = true;
+    stopPolling();
+    form.reset();
+    $('commentStatus').textContent = error.status === 401
+      ? 'Session expired. Please sign in again.'
+      : 'Ticket access unavailable. Close and reopen the ticket to retry.';
+    if (error.status === 401) window.location.replace('/login');
+  }
 }
 
 /** Fetch one chronological page; a cursor prevents duplicates and missed replies. */
@@ -73,7 +91,7 @@ async function readPage(state) {
 
 /** Serialize reads and writes so polling cannot race with reply submission. */
 async function refresh(state) {
-  if (!active(state) || state.busy) return;
+  if (!active(state) || state.busy || state.revoked) return;
   state.busy = true;
   controls(state);
   try {
@@ -88,8 +106,7 @@ async function refresh(state) {
 
 /** Clear state and stop polling when the ticket dialog closes. */
 function reset() {
-  clearInterval(timer);
-  timer = null;
+  stopPolling();
   current = null;
   list.replaceChildren();
   form.reset();
@@ -106,13 +123,13 @@ function reset() {
 /** Open a conversation for the selected ticket, with fresh access verification. */
 export function openConversation(ticketId) {
   reset();
-  const state = { ticketId, cursor: 0, count: 0, more: false, busy: false, allowed: false };
+  const state = { ticketId, cursor: 0, count: 0, more: false, busy: false, allowed: false, revoked: false };
   current = state;
   $('conversationPanel').hidden = false;
   $('commentStatus').textContent = 'Loading conversation…';
-  refresh(state);
-  // Continue to recheck access, even if no new messages arrive.
+  // Recheck access while the dialog is open, until access is explicitly denied.
   timer = setInterval(() => refresh(state), REFRESH_MS);
+  refresh(state);
 }
 
 $('commentRefresh').addEventListener('click', () => { if (current) refresh(current); });

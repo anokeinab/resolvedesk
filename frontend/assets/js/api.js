@@ -8,7 +8,10 @@ export async function api(path, options={}) {
   // Extract FastAPI validation messages when available; fall back to the HTTP status.
   if(!response.ok) {
     const body = await response.json().catch(()=>({}));
-    throw new Error(typeof body.detail==='string'?body.detail:Array.isArray(body.detail)?body.detail.map(x=>`${x.loc.at(-1)}: ${x.msg}`).join('; '):`Request failed (${response.status})`);
+    const error = new Error(typeof body.detail==='string'?body.detail:Array.isArray(body.detail)?body.detail.map(x=>`${x.loc.at(-1)}: ${x.msg}`).join('; '):`Request failed (${response.status})`);
+    // Keep the HTTP status so callers can distinguish revoked access from transient errors.
+    error.status = response.status;
+    throw error;
   }
   return response.json();
 }
