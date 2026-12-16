@@ -1,4 +1,4 @@
-/** Public ticket conversation controller. The API verifies every read and write. */
+/** Ticket discussions: public replies and private notes use separate API resources. */
 import { api } from './api.js';
 import { $, el, date } from './utils.js';
 
@@ -10,6 +10,11 @@ const body = $('commentBody');
 const form = $('commentForm');
 let current = null;
 let timer = null;
+let selection = null;
+const modes = {
+  comments: { heading: 'Conversation', visibility: 'Visible to the requester, assigned technician and administrators.', label: 'Write a reply', placeholder: 'Add information or ask a question…', send: 'Send reply', singular: 'reply', plural: 'replies' },
+  notes: { heading: 'Internal notes', visibility: 'Private — visible only to administrators and the assigned technician. Never include passwords or secrets.', label: 'Write an internal note', placeholder: 'Record troubleshooting steps or technical findings…', send: 'Add internal note', singular: 'note', plural: 'notes' }
+};
 
 /** Ignore asynchronous replies from a dialog that has closed or changed tickets. */
 function active(state) {
@@ -23,6 +28,8 @@ function controls(state) {
   $('commentRefresh').textContent = state.more ? 'Load more' : 'Refresh';
   body.disabled = !state.allowed;
   $('commentSend').disabled = !state.allowed || state.busy;
+  $('publicMode').disabled = state.sending;
+  $('privateMode').disabled = state.sending || !selection?.canReadNotes;
 }
 
 /** Render all message content as text, never as executable HTML. */
@@ -64,16 +71,22 @@ function invalidate(state, error) {
     $('commentStatus').textContent = error.status === 401
       ? 'Session expired. Please sign in again.'
       : 'Ticket access unavailable. Close and reopen the ticket to retry.';
-    if (error.status === 401) window.location.replace('/login');
+    // Hide the private mode if assignment or role has changed. The public mode
+    // may still be accessible (for example, to the ticket requester).
+    selection.canReadNotes = false;
+    $('privateMode').hidden = true;
+    if (error.status === 401) {
+      reset();
+      window.location.replace('/login');
+    }
   }
 }
 
 /** Fetch one chronological page; a cursor prevents duplicates and missed replies. */
 async function readPage(state) {
-  const path = `/api/tickets/${state.ticketId}/comments?after_id=${state.cursor}&limit=${PAGE_SIZE}`;
+  const path = `/api/tickets/${state.ticketId}/${state.mode}?after_id=${state.cursor}&limit=${PAGE_SIZE}`;
   const messages = await api(path);
   if (!active(state)) return;
-  const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
   for (const message of messages) {
     appendMessage(message);
     state.cursor = message.id;
@@ -83,10 +96,11 @@ async function readPage(state) {
   state.more = messages.length === PAGE_SIZE;
   $('commentError').hidden = true;
   $('commentError').textContent = '';
+  const copy = modes[state.mode];
   $('commentStatus').textContent = state.count === 0
-    ? 'No replies yet. Start the conversation below.'
-    : `${state.count} ${state.count === 1 ? 'reply' : 'replies'} loaded${state.more ? ' · More may be available' : ''}.`;
-  if (atBottom && messages.length) list.scrollTop = list.scrollHeight;
+    ? `No ${copy.plural} yet.`
+    : `${state.count} ${state.count === 1 ? copy.singular : copy.plural} loaded${state.more ? ' · More may be available' : ''}.`;
+  // Do not jump the outer dialog scroll position during background refresh.
 }
 
 /** Serialize reads and writes so polling cannot race with reply submission. */
@@ -105,7 +119,7 @@ async function refresh(state) {
 }
 
 /** Clear state and stop polling when the ticket dialog closes. */
-function reset() {
+function clearDiscussion() {
   stopPolling();
   current = null;
   list.replaceChildren();
@@ -120,17 +134,52 @@ function reset() {
   $('conversationPanel').hidden = true;
 }
 
-/** Open a conversation for the selected ticket, with fresh access verification. */
-export function openConversation(ticketId) {
-  reset();
-  const state = { ticketId, cursor: 0, count: 0, more: false, busy: false, allowed: false, revoked: false };
+/** Clear the entire selection when a ticket closes or the page is left. */
+function reset() {
+  clearDiscussion();
+  selection = null;
+  $('messageModes').hidden = true;
+  $('privateMode').hidden = true;
+}
+
+/** Change destinations explicitly; never transfer a draft between modes. */
+function openMode(mode) {
+  if (!selection || !dialog.open || (mode === 'notes' && !selection.canReadNotes)) return;
+  if (current?.sending || current?.mode === mode) return;
+  if (body.value.trim() && !window.confirm('Discard your unsent message and switch discussion?')) return;
+  clearDiscussion();
+  const copy = modes[mode];
+  const state = { ticketId: selection.ticketId, mode, cursor: 0, count: 0, more: false, busy: false, sending: false, allowed: false, revoked: false };
   current = state;
+  $('conversationPanel').dataset.mode = mode;
   $('conversationPanel').hidden = false;
-  $('commentStatus').textContent = 'Loading conversation…';
-  // Recheck access while the dialog is open, until access is explicitly denied.
+  $('conversationHeading').textContent = copy.heading;
+  $('conversationVisibility').textContent = copy.visibility;
+  $('commentLabel').textContent = copy.label;
+  body.placeholder = copy.placeholder;
+  $('commentSend').textContent = copy.send;
+  list.setAttribute('aria-label', copy.heading);
+  $('publicMode').setAttribute('aria-pressed', String(mode === 'comments'));
+  $('privateMode').setAttribute('aria-pressed', String(mode === 'notes'));
+  $('privateMode').hidden = !selection.canReadNotes;
+  $('messageModes').hidden = !selection.canReadNotes && mode === 'comments';
+  $('commentStatus').textContent = `Loading ${copy.heading.toLowerCase()}…`;
+  // Only one mode polls at a time, and authorization is checked on every read.
   timer = setInterval(() => refresh(state), REFRESH_MS);
   refresh(state);
 }
+
+/** Start in public mode. Never fetch notes automatically for employees. */
+export function openConversation(ticketId, canReadNotes = false) {
+  reset();
+  selection = { ticketId, canReadNotes: canReadNotes === true };
+  openMode('comments');
+}
+
+$('publicMode').addEventListener('click', () => openMode('comments'));
+$('privateMode').addEventListener('click', () => openMode('notes'));
+window.addEventListener('pagehide', reset);
+window.addEventListener('pageshow', event => { if (event.persisted) window.location.reload(); });
 
 $('commentRefresh').addEventListener('click', () => { if (current) refresh(current); });
 dialog.addEventListener('close', () => { if (!dialog.open) reset(); });
@@ -139,18 +188,19 @@ dialog.addEventListener('close', () => { if (!dialog.open) reset(); });
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const state = current;
-  if (!state || !active(state) || !state.allowed || state.busy) return;
+  if (!state || !active(state) || !state.allowed || state.busy || state.revoked) return;
   const text = body.value.trim();
   if (!text || text.length > 3000) {
-    $('commentError').textContent = 'Enter a reply of 1 to 3000 characters.';
+    $('commentError').textContent = 'Enter a message of 1 to 3000 characters.';
     $('commentError').hidden = false;
     return;
   }
   state.busy = true;
+  state.sending = true;
   controls(state);
   body.readOnly = true;
   try {
-    await api(`/api/tickets/${state.ticketId}/comments`, {
+    await api(`/api/tickets/${state.ticketId}/${state.mode}`, {
       method: 'POST', body: JSON.stringify({ body: text })
     });
     if (!active(state)) return;
@@ -162,6 +212,7 @@ form.addEventListener('submit', async event => {
     invalidate(state, error);
   } finally {
     state.busy = false;
+    state.sending = false;
     if (active(state)) body.readOnly = false;
     controls(state);
   }

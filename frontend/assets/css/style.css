@@ -69,3 +69,13 @@ dialog{border:1px solid var(--line);border-radius:15px;width:min(540px,calc(100%
 #commentStatus:empty{display:none}
 #commentError{overflow-wrap:anywhere}
 #editDialog{max-height:calc(100dvh - 32px);overflow:auto}
+
+/* Use the outer ticket dialog as the sole vertical scrolling region. */
+#editDialog{width:min(680px,calc(100% - 28px))}
+#editDialog .description,#editDialog .comment-list{max-height:none;overflow:visible;overscroll-behavior:auto}
+.message-modes{display:flex;flex-wrap:wrap;gap:8px}
+.message-modes button{flex:1;min-width:120px}
+.message-modes button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.conversation[data-mode="notes"] .message-modes button[aria-pressed="true"]{background:#805b20;border-color:#805b20}
+.conversation[data-mode="notes"] .comment-message{background:#fff9ed;border-color:#e5d4b4}
+.conversation[data-mode="notes"] #conversationVisibility{color:#795621;font-weight:650}

@@ -114,7 +114,9 @@ async function edit(ticket) {
     }
   }
   $('editDialog').showModal();
-  openConversation(ticket.id);
+  // Only staff with ticket-edit permissions see the private notes mode.
+  // The server independently verifies note access on every request.
+  openConversation(ticket.id, writable);
 }
 
 /** Open a new request; only administrators may select another verified requester. */
