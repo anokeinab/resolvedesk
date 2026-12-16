@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from backend.app.core.config import FRONTEND_DIR
 from backend.app.core.request_security import security_middleware
 from backend.app.database.connection import init_db
-from backend.app.routes import health, tickets, users, comments
+from backend.app.routes import health, tickets, users, comments, notes
 from backend.app.routes.auth import router as auth_router
 from fastapi import Request
 from fastapi.responses import RedirectResponse
@@ -26,6 +26,7 @@ app.middleware("http")(security_middleware)
 app.include_router(health.router)
 app.include_router(tickets.router)
 app.include_router(comments.router)
+app.include_router(notes.router)
 app.include_router(auth_router)
 app.include_router(users.router)
 app.mount('/static', StaticFiles(directory=FRONTEND_DIR / 'assets'), name='static')

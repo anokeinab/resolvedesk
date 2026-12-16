@@ -119,3 +119,24 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_ticket_comments_author_id
             ON ticket_comments(author_id)
         """)
+
+        # Private notes use separate storage, never queried by public conversations.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS ticket_internal_notes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE RESTRICT,
+                author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+                author_name TEXT NOT NULL,
+                author_role TEXT NOT NULL CHECK (author_role IN ('admin', 'technician')),
+                body TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 1 AND 3000),
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_ticket_internal_notes_ticket_id
+            ON ticket_internal_notes(ticket_id, id)
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_ticket_internal_notes_author_id
+            ON ticket_internal_notes(author_id)
+        """)
