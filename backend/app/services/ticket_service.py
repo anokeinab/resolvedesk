@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 from backend.app.database.connection import db
 from backend.app.schemas.ticket import TicketCreate, TicketUpdate
+from backend.app.services import activity_service
 
 
 def now():
@@ -70,7 +71,10 @@ def create_ticket(ticket: TicketCreate, user):
             (ticket.title, owner['full_name'], ticket.category, ticket.priority,
              ticket.description, stamp, stamp, owner['id']),
         )
-        return dict(conn.execute('SELECT * FROM tickets WHERE id = ?', (cur.lastrowid,)).fetchone())
+        created = conn.execute('SELECT * FROM tickets WHERE id = ?', (cur.lastrowid,)).fetchone()
+        # Creation and its activity event must succeed or fail together.
+        activity_service.record_creation(conn, created, actor)
+        return dict(created)
 
 
 def update_ticket(ticket_id: int, ticket: TicketUpdate, user):
@@ -116,4 +120,28 @@ def update_ticket(ticket_id: int, ticket: TicketUpdate, user):
         changes['updated_at'] = now()
         assignments = ', '.join(f'{key} = ?' for key in changes)
         conn.execute(f'UPDATE tickets SET {assignments} WHERE id = ?', (*changes.values(), ticket_id))
-        return dict(conn.execute('SELECT * FROM tickets WHERE id = ?', (ticket_id,)).fetchone())
+        updated = conn.execute('SELECT * FROM tickets WHERE id = ?', (ticket_id,)).fetchone()
+        # Record only actual changes, after validation, within the same transaction.
+        activity_service.record_changes(conn, current, updated, actor)
+        return dict(updated)
+
+
+def list_activity(ticket_id, user, after_id=0, limit=100):
+    """Allow administrators, current requesters and assigned technicians to read history."""
+    with db() as conn:
+        # Use a single snapshot for identity, ticket authorization and event retrieval.
+        conn.execute('BEGIN')
+        actor = _actor(conn, user)
+        ticket = conn.execute(
+            'SELECT requester_id, assignee_id FROM tickets WHERE id = ?', (ticket_id,)
+        ).fetchone()
+        if ticket is None or not (
+            actor['role'] == 'admin'
+            or ticket['requester_id'] == actor['id']
+            or (actor['role'] == 'technician' and ticket['assignee_id'] == actor['id'])
+        ):
+            # Missing and unauthorized tickets receive the same response.
+            raise HTTPException(404, 'Ticket not found')
+        return activity_service.list_events(
+            conn, ticket_id, after_id, limit, actor['role'] == 'admin'
+        )

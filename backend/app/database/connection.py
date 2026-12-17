@@ -140,3 +140,32 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_ticket_internal_notes_author_id
             ON ticket_internal_notes(author_id)
         """)
+
+        # Store system-generated ticket events separately from public and private messages.
+        # Existing tickets are preserved; history starts when the feature is installed.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS ticket_activity (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE RESTRICT,
+                actor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+                actor_name TEXT NOT NULL,
+                actor_role TEXT NOT NULL CHECK (actor_role IN ('admin', 'technician', 'employee')),
+                event_type TEXT NOT NULL CHECK (event_type IN (
+                    'created', 'status_changed', 'priority_changed', 'category_changed',
+                    'assignee_changed', 'requester_changed'
+                )),
+                old_value TEXT,
+                new_value TEXT,
+                old_user_id INTEGER,
+                new_user_id INTEGER,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_ticket_activity_ticket_id
+            ON ticket_activity(ticket_id, id)
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_ticket_activity_actor_id
+            ON ticket_activity(actor_id)
+        """)
