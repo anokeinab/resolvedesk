@@ -169,3 +169,32 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_ticket_activity_actor_id
             ON ticket_activity(actor_id)
         """)
+
+        # Application-wide security history is independent of ticket activity.
+        # IDs are historical snapshots; keep them even if an account is later removed.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS security_audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_type TEXT NOT NULL CHECK (event_type IN (
+                    'login_succeeded', 'login_failed', 'login_throttled',
+                    'logout', 'session_rotated', 'sessions_revoked',
+                    'user_created', 'user_updated', 'role_changed',
+                    'account_deactivated', 'account_reactivated',
+                    'access_denied', 'csrf_rejected'
+                )),
+                outcome TEXT NOT NULL CHECK (outcome IN ('success', 'denied')),
+                actor_id INTEGER,
+                actor_role TEXT CHECK (actor_role IN ('admin', 'technician', 'employee')),
+                target_user_id INTEGER,
+                source_ip TEXT,
+                method TEXT NOT NULL,
+                route TEXT NOT NULL,
+                status_code INTEGER NOT NULL,
+                detail TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_security_audit_event_id
+            ON security_audit_logs(event_type, id DESC)
+        """)

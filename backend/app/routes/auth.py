@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from backend.app.services.login_throttle import reserve_login_attempt
+from backend.app.services import audit_service
 
 from backend.app.schemas.auth import (
     LoginRequest,
@@ -54,6 +55,11 @@ def login(data: LoginRequest, request: Request, response: Response):
     ip = request.client.host if request.client else "unknown"
     retry_after = reserve_login_attempt(data.username, ip)
     if retry_after:
+        audit_service.record_rejection(
+            'login_throttled', attempted_username=data.username,
+            source_ip=ip, method='POST', route='/api/auth/login',
+            status_code=429, detail='Login rate limit reached',
+        )
         raise HTTPException(
             status_code=429,
             detail="Too many sign-in attempts. Please try again later.",
@@ -62,18 +68,23 @@ def login(data: LoginRequest, request: Request, response: Response):
     user = authenticate_user(data.username, data.password)
 
     if user is None:
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid username or password",
+        audit_service.record_rejection(
+            'login_failed', attempted_username=data.username,
+            source_ip=ip, method='POST', route='/api/auth/login',
+            status_code=401, detail='Invalid credentials or inactive account',
         )
+        raise HTTPException(status_code=401, detail="Invalid username or password")
 
-    # Rotate the session on login to avoid retaining an existing token.
-    old_token = request.cookies.get(COOKIE_NAME)
-
-    if old_token:
-        delete_session(old_token)
-
-    token = create_session(user["id"])
+    # Session rotation and successful audit insertion must commit together.
+    try:
+        token = create_session(user['id'], request.cookies.get(COOKIE_NAME), ip)
+    except HTTPException:
+        audit_service.record_rejection(
+            'login_failed', attempted_username=data.username,
+            source_ip=ip, method='POST', route='/api/auth/login',
+            status_code=401, detail='Account unavailable during login',
+        )
+        raise
 
     # HttpOnly prevents JavaScript from reading the cookie; Strict limits cross-site sends.
     response.set_cookie(
@@ -114,7 +125,7 @@ def logout(request: Request, response: Response):
     token = request.cookies.get(COOKIE_NAME)
 
     if token:
-        delete_session(token)
+        delete_session(token, request.client.host if request.client else None)
 
     # Match the original cookie path and attributes when clearing it.
     response.delete_cookie(

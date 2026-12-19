@@ -1,6 +1,6 @@
 """Administrator-only HTTP endpoints for managing ResolveDesk user accounts."""
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
@@ -48,10 +48,10 @@ def list_technicians(response: Response, admin: dict = Depends(admin_required)):
 
 
 @router.post("", response_model=UserRead, status_code=201)
-def create_user(data: UserCreate, response: Response, admin: dict = Depends(admin_required)):
+def create_user(data: UserCreate, response: Response, request: Request, admin: dict = Depends(admin_required)):
     """Create a user with an Argon2id password hash."""
     response.headers["Cache-Control"] = "no-store"
-    return user_service.create_user(data, admin["id"])
+    return user_service.create_user(data, admin["id"], request.client.host if request.client else None)
 
 
 @router.get("/{user_id}", response_model=UserRead)
@@ -62,7 +62,7 @@ def get_user(user_id: int, response: Response, admin: dict = Depends(admin_requi
 
 
 @router.patch("/{user_id}", response_model=UserRead)
-def update_user(user_id: int, data: UserUpdate, response: Response, admin: dict = Depends(admin_required)):
+def update_user(user_id: int, data: UserUpdate, response: Response, request: Request, admin: dict = Depends(admin_required)):
     """Update identity fields, role or activation status; retain historical tickets."""
     response.headers["Cache-Control"] = "no-store"
-    return user_service.update_user(user_id, data, admin["id"])
+    return user_service.update_user(user_id, data, admin["id"], request.client.host if request.client else None)

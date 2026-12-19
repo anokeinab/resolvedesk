@@ -19,6 +19,8 @@ def get_current_user(request: Request):
             detail="Authentication required",
         )
 
+    # Middleware may use only this verified identity when recording a denial.
+    request.state.audit_actor = user
     return user
 
 
