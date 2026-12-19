@@ -117,3 +117,42 @@ dialog{border:1px solid var(--line);border-radius:15px;width:min(540px,calc(100%
   .message-modes button { min-width: 0; flex: 1 1 100%; }
   .conversation-head { align-items: flex-start; flex-wrap: wrap; }
 }
+
+/* Security audit: read-only, admin-only results and bounded cursor pagination. */
+.audit-panel { margin-top: 24px; scroll-margin-top: 20px; }
+.audit-panel .panelhead { align-items: flex-start; }
+.audit-filters {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  padding: 0 23px 18px;
+  flex-wrap: wrap;
+}
+.audit-filters label:first-child { flex: 1 1 210px; max-width: 320px; }
+.audit-filters label:nth-child(2) { flex: 0 0 140px; }
+.audit-count { margin: 0 0 9px auto; color: #62738b; font-size: 13px; }
+.audit-table { min-width: 870px; }
+.audit-table th, .audit-table td { vertical-align: top; }
+.audit-table td:first-child { width: 23%; min-width: 205px; }
+.audit-table td:nth-child(2) { min-width: 94px; }
+.audit-table td:nth-child(3), .audit-table td:nth-child(4) { min-width: 100px; }
+.audit-table td:nth-child(5) { min-width: 100px; }
+.audit-table td:nth-child(6) { min-width: 145px; }
+.audit-table td:last-child { min-width: 135px; }
+.audit-table td small { line-height: 1.5; overflow-wrap: anywhere; }
+.audit-table td time { display: block; line-height: 1.5; }
+.audit-table tbody tr:hover { background: #f8fafd; }
+.audit-route { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+.audit-outcome { display: inline-block; padding: 4px 9px; border-radius: 20px; font-weight: 750; font-size: 11px; }
+.audit-success { background: #dff5ea; color: #216b50; }
+.audit-denied { background: #fce6e4; color: #9b302d; }
+.audit-empty { padding: 36px 23px; text-align: center; color: #62738b; }
+.audit-pagination { display: flex; gap: 12px; justify-content: space-between; align-items: center; padding: 16px 23px; border-top: 1px solid var(--line); }
+.audit-pagination-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+#auditNav[aria-current="location"] { background: #243d59; color: #fff; }
+@media (max-width: 620px) {
+  .audit-filters { padding: 0 17px 17px; }
+  .audit-count { flex-basis: 100%; margin: 0; }
+  .audit-pagination { padding: 14px 17px; }
+  .audit-filters label:first-child { max-width: none; }
+}

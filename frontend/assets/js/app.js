@@ -1,6 +1,7 @@
 /** Role-aware ticket workspace. The API remains the authority for every operation. */
 import { api } from './api.js';
 import { openConversation } from './comments.js';
+import { setAuditIdentity } from './audit.js';
 import { $, label, date, el } from './utils.js';
 import { initUsers, refreshAccounts, accountOptions, showError } from './users.js';
 
@@ -17,6 +18,7 @@ function notify(text) {
 /** Reflect the verified session identity; counts are scoped by the server. */
 function showIdentity(user) {
   actor = user;
+  setAuditIdentity(user);
   $('accountInfo').textContent = `${user.username} · ${user.role}`;
   $('ticketHeading').textContent = user.role === 'admin' ? 'Support tickets' : user.role === 'technician' ? 'My and assigned tickets' : 'My tickets';
   $('scopeLabel').textContent = user.role === 'admin' ? 'All requests' : 'Your accessible requests';

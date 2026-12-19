@@ -20,6 +20,7 @@
         <nav><a href="#overview" class="navlink">▦ &nbsp; Overview</a><a href="#tickets" class="navlink">▤ &nbsp; All
                 tickets</a>
             <a href="#users" id="usersNav" class="navlink" hidden>▦ &nbsp; Users</a>
+            <a href="#securityAudit" id="auditNav" class="navlink" hidden>◇ &nbsp; Security audit</a>
             <button id="logoutButton" class="secondary" type="button">
                 Sign out
             </button>
@@ -97,6 +98,48 @@
                 <div class="user-actions"><button id="refreshUsers" class="secondary" type="button">Refresh</button><button id="newUser" class="primary" type="button">＋ New user</button></div></div>
             <div id="usersError" class="formerror user-error" role="alert" hidden></div>
             <div class="tablewrap"><table><thead><tr><th>Account</th><th>Email</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody id="userRows"></tbody></table></div>
+        </section>
+        <!-- Security records are loaded only in the authenticated administrator view. -->
+        <section id="securityAudit" class="panel audit-panel" aria-labelledby="auditHeading" hidden>
+            <div class="panelhead">
+                <div>
+                    <h2 id="auditHeading">Security audit</h2>
+                    <p>Authentication, account changes and rejected requests. Read-only records.</p>
+                </div>
+                <button id="auditRefresh" class="secondary" type="button">↻ Refresh</button>
+            </div>
+            <div class="audit-filters">
+                <label>Event type
+                    <select id="auditEventType"><option value="">All events</option></select>
+                </label>
+                <label>Events per page
+                    <select id="auditPageSize"><option value="25">25</option><option value="50">50</option></select>
+                </label>
+                <p id="auditCount" class="audit-count" role="status" aria-live="polite"></p>
+            </div>
+            <p id="auditError" class="formerror user-error" role="alert" hidden></p>
+            <div id="auditTableWrap" class="tablewrap" aria-busy="false" tabindex="0" role="region" aria-label="Security audit events">
+                <table class="audit-table">
+                    <thead><tr>
+                        <th scope="col">Security event</th>
+                        <th scope="col">Outcome</th>
+                        <th scope="col">Actor</th>
+                        <th scope="col">Target account</th>
+                        <th scope="col">Source IP</th>
+                        <th scope="col">Operation</th>
+                        <th scope="col">Local time</th>
+                    </tr></thead>
+                    <tbody id="auditRows"></tbody>
+                </table>
+            </div>
+            <div id="auditEmpty" class="audit-empty" hidden>No matching security events.</div>
+            <div class="audit-pagination">
+                <span id="auditPage" class="meta">Page 1</span>
+                <div class="audit-pagination-actions">
+                    <button id="auditNewer" class="secondary" type="button" disabled>← Newer</button>
+                    <button id="auditOlder" class="secondary" type="button" disabled>Older →</button>
+                </div>
+            </div>
         </section>
         <footer>ResolveDesk MVP · Local prototype · <a href="/docs" target="_blank" rel="noopener">API documentation</a>
         </footer>
