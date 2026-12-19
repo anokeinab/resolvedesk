@@ -169,11 +169,12 @@
             <p class="formerror" role="alert"></p>
             <div class="actions"><button type="button" class="secondary close">Cancel</button><button type="submit" id="saveTicket" class="primary">Save changes</button></div>
         </form>
-        <!-- Discussion modes use separate API resources and a form independent of ticket edits. -->
+        <!-- Ticket conversation, internal notes and read-only history use separate API resources. -->
         <section id="conversationPanel" class="conversation" aria-labelledby="conversationHeading" hidden>
-            <div id="messageModes" class="message-modes" role="group" aria-label="Ticket discussion type" hidden>
+            <div id="messageModes" class="message-modes" role="group" aria-label="Ticket details sections" hidden>
                 <button id="publicMode" class="secondary" type="button" aria-pressed="true">Conversation</button>
                 <button id="privateMode" class="secondary" type="button" aria-pressed="false" hidden>Internal notes</button>
+                <button id="activityMode" class="secondary" type="button" aria-pressed="false">Activity history</button>
             </div>
             <div class="conversation-head">
                 <div><h3 id="conversationHeading">Conversation</h3><p id="conversationVisibility" class="meta">Visible to the requester, assigned technician and administrators.</p></div>

@@ -79,3 +79,41 @@ dialog{border:1px solid var(--line);border-radius:15px;width:min(540px,calc(100%
 .conversation[data-mode="notes"] .message-modes button[aria-pressed="true"]{background:#805b20;border-color:#805b20}
 .conversation[data-mode="notes"] .comment-message{background:#fff9ed;border-color:#e5d4b4}
 .conversation[data-mode="notes"] #conversationVisibility{color:#795621;font-weight:650}
+
+/* Read-only chronological activity history: one scrolling region in the dialog. */
+.conversation[data-mode="activity"] .comment-list {
+  gap: 0;
+  padding: 0 0 0 4px;
+}
+.activity-entry {
+  position: relative;
+  min-width: 0;
+  margin-left: 8px;
+  border-left: 2px solid #d9e4f3;
+  padding: 0 0 20px 19px;
+  overflow-wrap: anywhere;
+}
+.activity-entry:last-child { padding-bottom: 5px; }
+.activity-entry::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  background: #245bd6;
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #d9e4f3;
+}
+.activity-title { margin: 0 0 6px; font-size: 14px; font-weight: 750; color: #17283b; }
+.activity-meta { display: flex; flex-wrap: wrap; column-gap: 10px; row-gap: 3px; color: #62738b; font-size: 12px; }
+.activity-meta time { white-space: normal; }
+.activity-change { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+.activity-value { background: #edf1f6; color: #42566c; border-radius: 6px; padding: 4px 8px; font-size: 12px; max-width: 100%; }
+.activity-new { background: #e4edff; color: #2454a6; font-weight: 650; }
+.activity-arrow { color: #62738b; }
+@media (max-width: 480px) {
+  .message-modes button { min-width: 0; flex: 1 1 100%; }
+  .conversation-head { align-items: flex-start; flex-wrap: wrap; }
+}
