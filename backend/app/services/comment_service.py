@@ -4,6 +4,7 @@ from fastapi import HTTPException
 from backend.app.database.connection import db
 from backend.app.services.ticket_service import _actor, now
 from backend.app.schemas.comment import CommentCreate
+from backend.app.services import sla_tracking
 
 
 def _authorize(conn, ticket_id, user):
@@ -40,11 +41,14 @@ def create_comment(ticket_id, data: CommentCreate, user):
         conn.execute('BEGIN IMMEDIATE')
         actor = _authorize(conn, ticket_id, user)
         # Snapshot author name and role so later account edits preserve history.
+        stamp = now()
         cur = conn.execute(
             '''INSERT INTO ticket_comments
                (ticket_id, author_id, author_name, author_role, body, created_at)
                VALUES (?, ?, ?, ?, ?, ?)''',
-            (ticket_id, actor['id'], actor['full_name'], actor['role'], data.body, now())
+            (ticket_id, actor['id'], actor['full_name'], actor['role'], data.body, stamp)
         )
+        # Public staff replies and milestone updates commit together.
+        sla_tracking.on_public_reply(conn, ticket_id, actor, stamp)
         return dict(conn.execute('SELECT * FROM ticket_comments WHERE id = ?',
                                  (cur.lastrowid,)).fetchone())

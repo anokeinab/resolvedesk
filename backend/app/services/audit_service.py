@@ -17,7 +17,8 @@ AUDIT_ROUTES = {
     '/api/users', '/api/users/technicians', '/api/users/{user_id}',
     '/api/tickets', '/api/tickets/{ticket_id}', '/api/tickets/{ticket_id}/comments',
     '/api/tickets/{ticket_id}/notes', '/api/tickets/{ticket_id}/activity',
-    '/api/audit-logs',
+    '/api/audit-logs', '/api/sla/policies', '/api/sla/policies/{priority}',
+    '/api/sla/tickets', '/api/tickets/{ticket_id}/sla',
 }
 AUDIT_METHODS = {'GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'}
 

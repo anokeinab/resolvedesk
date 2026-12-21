@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import sqlite3
 from backend.app.core import config
 from backend.app.database.migrations import migrate_ticket_ownership
+from backend.app.database.sla import init_sla
 
 
 @contextmanager
@@ -198,3 +199,6 @@ def init_db():
             CREATE INDEX IF NOT EXISTS idx_security_audit_event_id
             ON security_audit_logs(event_type, id DESC)
         """)
+
+        # Add SLA tables and idempotent defaults without backdating old tickets.
+        init_sla(conn)

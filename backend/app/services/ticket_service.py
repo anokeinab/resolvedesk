@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from fastapi import HTTPException
 from backend.app.database.connection import db
 from backend.app.schemas.ticket import TicketCreate, TicketUpdate
-from backend.app.services import activity_service
+from backend.app.services import activity_service, sla_tracking
 
 
 def now():
@@ -74,6 +74,7 @@ def create_ticket(ticket: TicketCreate, user):
         created = conn.execute('SELECT * FROM tickets WHERE id = ?', (cur.lastrowid,)).fetchone()
         # Creation and its activity event must succeed or fail together.
         activity_service.record_creation(conn, created, actor)
+        sla_tracking.on_creation(conn, created)
         return dict(created)
 
 
@@ -123,6 +124,7 @@ def update_ticket(ticket_id: int, ticket: TicketUpdate, user):
         updated = conn.execute('SELECT * FROM tickets WHERE id = ?', (ticket_id,)).fetchone()
         # Record only actual changes, after validation, within the same transaction.
         activity_service.record_changes(conn, current, updated, actor)
+        sla_tracking.on_update(conn, current, updated, changes)
         return dict(updated)
 
 
