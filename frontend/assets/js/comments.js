@@ -2,6 +2,7 @@
 import { api } from './api.js';
 import { $, el, date } from './utils.js';
 import { appendActivity } from './activity.js';
+import { refreshSlaAfterReply } from './sla.js';
 
 const PAGE_SIZE = 100;
 const REFRESH_MS = 15000;
@@ -222,6 +223,7 @@ form.addEventListener('submit', async event => {
     // Clear the draft only after confirmed success. Fetch in order rather than
     // appending the POST response, which could skip other concurrent messages.
     form.reset();
+    if (state.mode === 'comments') refreshSlaAfterReply(state.ticketId);
     await readPage(state);
   } catch (error) {
     invalidate(state, error);

@@ -156,3 +156,49 @@ dialog{border:1px solid var(--line);border-radius:15px;width:min(540px,calc(100%
   .audit-pagination { padding: 14px 17px; }
   .audit-filters label:first-child { max-width: none; }
 }
+
+/* SLA workspace: clear target states, dashboard counts and configurable policies. */
+.sla-panel { margin-top: 24px; scroll-margin-top: 20px; }
+#slaNav[aria-current="location"] { background: #243d59; color: #fff; }
+.sla-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; padding: 0 23px 20px; }
+.sla-metrics article { display: grid; align-content: start; gap: 8px; background: #f6f8fb; border: 1px solid var(--line); border-radius: 10px; padding: 15px; }
+.sla-metrics span { font-size: 12px; font-weight: 650; color: #42566c; }
+.sla-metrics strong { font-size: 29px; letter-spacing: -.8px; line-height: 1.2; }
+.sla-metrics small { font-size: 11px; line-height: 1.5; color: #62738b; }
+.sla-metrics .sla-alert-card { background: #fff5f3; border-color: #f1d4d0; }
+.sla-alert-card strong { color: #9b302d; }
+.sla-filters { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; padding: 0 23px 18px; }
+.sla-filters label { flex: 1 1 180px; max-width: 275px; }
+.sla-filters p { margin: 0 0 9px auto; }
+.sla-table { min-width: 650px; }
+.sla-table th:first-child, .sla-table td:first-child { min-width: 112px; }
+.sla-table td { vertical-align: top; }
+.sla-table tbody tr:hover { background: #f8fafd; }
+.sla-table .sla-milestone { min-width: 150px; }
+.sla-table .sla-milestone small { line-height: 1.5; }
+.sla-badge { display: inline-block; padding: 5px 9px; border-radius: 20px; background: #edf1f6; color: #42566c; font-size: 11px; font-weight: 750; white-space: nowrap; }
+.sla-badge.sla-met { background: #dff5ea; color: #216b50; }
+.sla-badge.sla-pending { background: #e4edff; color: #2454a6; }
+.sla-badge.sla-due-soon { background: #fff0d7; color: #855608; }
+.sla-badge.sla-overdue, .sla-badge.sla-breached, .sla-badge.sla-missed { background: #fce6e4; color: #9b302d; }
+.sla-policy-section { border-top: 1px solid var(--line); }
+.sla-policy-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 0 23px 23px; gap: 12px; }
+.sla-policy-card { border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.sla-policy-card h3 { margin: 0; font-size: 15px; }
+.sla-policy-card .formrow { gap: 10px; }
+.sla-policy-card .actions { align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.sla-policy-card .actions p { margin: 0; }
+.sla-policy-card .meta { margin: 0; }
+.ticket-sla { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.sla-target-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.sla-target { background: #f6f8fb; border: 1px solid var(--line); border-radius: 9px; padding: 13px; display: grid; justify-items: start; gap: 7px; min-width: 0; }
+.sla-target h4 { margin: 0; color: #233c55; font-size: 13px; }
+.sla-target small { display: block; color: #62738b; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.sla-target .sla-timing { font-weight: 650; color: #233c55; }
+@media (max-width: 1080px) { .sla-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 620px) {
+  .sla-metrics, .sla-filters, .sla-policy-grid { padding-left: 17px; padding-right: 17px; }
+  .sla-policy-grid, .sla-target-grid { grid-template-columns: 1fr; }
+  .sla-filters p { flex-basis: 100%; margin: 0; }
+  .sla-panel .panelhead { flex-wrap: wrap; }
+}

@@ -19,6 +19,7 @@
         </div>
         <nav><a href="#overview" class="navlink">▦ &nbsp; Overview</a><a href="#tickets" class="navlink">▤ &nbsp; All
                 tickets</a>
+            <a href="#slaDashboard" id="slaNav" class="navlink" hidden>◷ &nbsp; SLA management</a>
             <a href="#users" id="usersNav" class="navlink" hidden>▦ &nbsp; Users</a>
             <a href="#securityAudit" id="auditNav" class="navlink" hidden>◇ &nbsp; Security audit</a>
             <button id="logoutButton" class="secondary" type="button">
@@ -91,6 +92,53 @@
                 <h3>No tickets to display</h3>
                 <p>Create a ticket or change your filters.</p>
             </div>
+        </section>
+        <!-- Scoped SLA reporting is separate from the administrator-only policy editor. -->
+        <section class="panel sla-panel" id="slaDashboard" aria-labelledby="slaHeading" hidden>
+            <div class="panelhead">
+                <div><h2 id="slaHeading">SLA management</h2><p id="slaScope">Response and resolution performance</p></div>
+                <div class="user-actions"><button id="slaConfigure" class="secondary" type="button" hidden>Configure policies</button>
+                    <button id="slaRefresh" class="secondary" type="button">↻ Refresh</button></div>
+            </div>
+            <div class="sla-metrics" aria-label="SLA statistics">
+                <article><span>Tracked tickets</span><strong id="slaTracked">—</strong><small id="slaUntracked">Awaiting SLA start</small></article>
+                <article class="sla-alert-card"><span>Overdue tickets</span><strong id="slaOverdue">—</strong><small>At least one open target overdue</small></article>
+                <article><span>Response compliance</span><strong id="slaResponseRate">—</strong><small id="slaResponseSample">Completed or missed targets</small></article>
+                <article><span>Resolution compliance</span><strong id="slaResolutionRate">—</strong><small id="slaResolutionSample">Completed targets</small></article>
+            </div>
+            <p id="slaError" class="formerror user-error" role="alert" hidden></p>
+            <div class="sla-filters">
+                <label>Target status<select id="slaFilter">
+                    <option value="">All tickets</option><option value="overdue">Overdue now</option>
+                    <option value="breached">Breached or missed</option><option value="pending">Pending targets</option>
+                    <option value="untracked">Not started</option><option value="met">Both targets met</option>
+                </select></label>
+                <p id="slaCount" class="meta" role="status" aria-live="polite"></p>
+            </div>
+            <div class="tablewrap" id="slaTableWrap" role="region" aria-label="Ticket SLA summary" tabindex="0" aria-busy="false">
+                <table class="sla-table"><thead><tr>
+                    <th scope="col">Ticket</th><th scope="col">SLA policy</th>
+                    <th scope="col">First response</th><th scope="col">Resolution</th>
+                    <th scope="col"><span class="sr">Open ticket</span></th>
+                </tr></thead><tbody id="slaRows"></tbody></table>
+            </div>
+            <p id="slaEmpty" class="audit-empty" hidden>No matching tickets.</p>
+            <div class="audit-pagination">
+                <span class="meta" id="slaPage">Page 1</span>
+                <div class="audit-pagination-actions">
+                    <button class="secondary" id="slaPrevious" type="button" disabled>← Previous</button>
+                    <button class="secondary" id="slaNext" type="button" disabled>Next →</button>
+                </div>
+            </div>
+            <section id="slaPolicies" class="sla-policy-section" aria-labelledby="slaPolicyHeading" hidden>
+                <div class="panelhead">
+                    <div><h2 id="slaPolicyHeading">SLA policies</h2>
+                        <p>Targets use elapsed time, 24/7. Saved changes apply only to future commitments.</p></div>
+                    <button id="slaPolicyRefresh" class="secondary" type="button">Reload policies</button>
+                </div>
+                <p id="slaPolicyError" class="formerror user-error" role="alert" hidden></p>
+                <div id="slaPolicyRows" class="sla-policy-grid"></div>
+            </section>
         </section>
         <!-- Account administration is enabled only after the server confirms an admin session. -->
         <section class="panel users-panel" id="users" hidden>
@@ -212,6 +260,15 @@
             <p class="formerror" role="alert"></p>
             <div class="actions"><button type="button" class="secondary close">Cancel</button><button type="submit" id="saveTicket" class="primary">Save changes</button></div>
         </form>
+        <!-- Read-only SLA deadlines are available to everyone with ticket access. -->
+        <section id="ticketSla" class="ticket-sla" aria-labelledby="ticketSlaHeading" hidden>
+            <div class="conversation-head">
+                <div><h3 id="ticketSlaHeading">Service level agreement</h3><p id="ticketSlaMeta" class="meta" role="status"></p></div>
+                <button id="ticketSlaRefresh" class="secondary" type="button">Refresh</button>
+            </div>
+            <p id="ticketSlaError" class="formerror" role="alert" hidden></p>
+            <div id="ticketSlaTargets" class="sla-target-grid"></div>
+        </section>
         <!-- Ticket conversation, internal notes and read-only history use separate API resources. -->
         <section id="conversationPanel" class="conversation" aria-labelledby="conversationHeading" hidden>
             <div id="messageModes" class="message-modes" role="group" aria-label="Ticket details sections" hidden>

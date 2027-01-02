@@ -2,6 +2,7 @@
 import { api } from './api.js';
 import { openConversation } from './comments.js';
 import { setAuditIdentity } from './audit.js';
+import { setSlaIdentity, openTicketSla, refreshSlaDashboard } from './sla.js';
 import { $, label, date, el } from './utils.js';
 import { initUsers, refreshAccounts, accountOptions, showError } from './users.js';
 
@@ -19,6 +20,7 @@ function notify(text) {
 function showIdentity(user) {
   actor = user;
   setAuditIdentity(user);
+  setSlaIdentity(user, openTicketFromSla);
   $('accountInfo').textContent = `${user.username} · ${user.role}`;
   $('ticketHeading').textContent = user.role === 'admin' ? 'Support tickets' : user.role === 'technician' ? 'My and assigned tickets' : 'My tickets';
   $('scopeLabel').textContent = user.role === 'admin' ? 'All requests' : 'Your accessible requests';
@@ -78,6 +80,16 @@ async function load() {
   }
 }
 
+/** Resolve the dashboard reference against a freshly authorized ticket list. */
+async function openTicketFromSla(id) {
+  const user = actor;
+  await load();
+  if (actor !== user || window.location.hash !== '#slaDashboard' || $('editDialog').open) return;
+  const ticket = tickets.find(row => row.id === id);
+  if (ticket) await edit(ticket);
+  else notify('Ticket is no longer available.');
+}
+
 /** Show a read-only view, technician status editor, or administrator management form. */
 async function edit(ticket) {
   selected = ticket.id;
@@ -119,6 +131,7 @@ async function edit(ticket) {
   // Only staff with ticket-edit permissions see the private notes mode.
   // The server independently verifies note access on every request.
   openConversation(ticket.id, writable);
+  openTicketSla(ticket.id);
 }
 
 /** Open a new request; only administrators may select another verified requester. */
@@ -168,6 +181,7 @@ function bindForm(id, dialog, save, message) {
       $(dialog).close();
       notify(message);
       await load();
+      refreshSlaDashboard();
     } catch (err) { error.textContent = err.message; }
     finally { button.disabled = false; }
   });
